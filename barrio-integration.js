@@ -149,9 +149,12 @@
 
     state.negocios = result.data || [];
     if (!state.negocios.length) {
-      showLogin();
+      el("barrioLogin").hidden = true;
+      el("barrioContenido").hidden = true;
+      el("barrioActualizar").hidden = true;
+      el("barrioSalir").hidden = false;
       message(
-        "La cuenta inició sesión, pero todavía no tiene un negocio activo vinculado en Barrio Digital. No se modificó ningún dato. Cuando se vincule el propietario de LA RUSTI-K, aparecerá aquí.",
+        "La cuenta sí fue reconocida por Barrio Digital, pero no tiene un negocio activo vinculado. Rusti-K todavía no está registrado/asignado a este usuario. No se modificó ningún otro negocio ni ningún dato.",
         "error"
       );
       return;
