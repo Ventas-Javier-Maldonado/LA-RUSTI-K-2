@@ -218,4 +218,42 @@
   }
 
   window.cargarMenuSupabase = cargarMenuSupabase;
+
+  let refreshTimeout = null;
+  function scheduleMenuRefresh() {
+    clearTimeout(refreshTimeout);
+    refreshTimeout = setTimeout(function () {
+      cargarMenuSupabase();
+    }, 450);
+  }
+
+  const liveChannel = client
+    .channel("rustik-public-catalog-live")
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "bd_catalogos",
+      filter: "negocio_id=eq." + NEGOCIO_ID
+    }, scheduleMenuRefresh)
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "bd_categorias",
+      filter: "negocio_id=eq." + NEGOCIO_ID
+    }, scheduleMenuRefresh)
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "bd_productos",
+      filter: "negocio_id=eq." + NEGOCIO_ID
+    }, scheduleMenuRefresh)
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "bd_producto_imagenes",
+      filter: "negocio_id=eq." + NEGOCIO_ID
+    }, scheduleMenuRefresh)
+    .subscribe(function (status) {
+      console.info("Sincronización en vivo del catálogo:", status);
+    });
 })();
