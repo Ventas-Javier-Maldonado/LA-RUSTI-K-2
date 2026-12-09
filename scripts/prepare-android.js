@@ -17,7 +17,7 @@ for (const file of [
   fs.copyFileSync(path.join(root, file), path.join(web, file));
 }
 
-for (const folder of ["images", "music"]) {
+for (const folder of ["images", "music", "assets-productos"]) {
   const source = path.join(root, folder);
   if (fs.existsSync(source)) {
     fs.cpSync(source, path.join(web, folder), {
