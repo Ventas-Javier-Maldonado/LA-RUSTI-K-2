@@ -1066,6 +1066,22 @@ const supabaseClient =
     SUPABASE_ANON_KEY
   );
 
+/* AUTENTICACIÓN BARRIO DIGITAL */
+const barrioAuthClient =
+  window.supabase.createClient(
+    "https://ujcdbtxsdqzteterqgzx.supabase.co",
+    "sb_publishable_EaTIwSrBCov2hLpj-7uCGA_qD-6tu82",
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        storageKey: "rustik-barrio-digital-auth"
+      }
+    }
+  );
+
+window.rustikLoginViaBarrio = false;
+
 
 /* =========================================================
    VARIABLES
@@ -1177,37 +1193,43 @@ formLogin.addEventListener(
   async function(e){
 
     e.preventDefault();
-
     ocultarMensaje(mensajeLogin);
 
-    const email =
-      document.getElementById(
-        "loginEmail"
-      ).value.trim();
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
 
-    const password =
-      document.getElementById(
-        "loginPassword"
-      ).value;
+    const accesoAnterior = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
 
-    const { error } =
-      await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
-
-    if(error){
-
-      mostrarMensaje(
-        mensajeLogin,
-        error.message,
-        "error"
-      );
-
+    if (!accesoAnterior.error) {
+      window.rustikLoginViaBarrio = false;
+      await mostrarAdministrador();
       return;
-
     }
 
+    mostrarMensaje(
+      mensajeLogin,
+      "Verificando cuenta de Barrio Digital...",
+      "ok"
+    );
+
+    const accesoBarrio = await barrioAuthClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (accesoBarrio.error) {
+      mostrarMensaje(
+        mensajeLogin,
+        "No se pudo iniciar sesión. " + accesoBarrio.error.message,
+        "error"
+      );
+      return;
+    }
+
+    window.rustikLoginViaBarrio = true;
     await mostrarAdministrador();
 
   }
@@ -1220,22 +1242,23 @@ formLogin.addEventListener(
 
 async function comprobarSesion(){
 
-  const {
-    data:{
-      session
-    }
-  } =
-    await supabaseClient.auth.getSession();
+  const accesoAnterior = await supabaseClient.auth.getSession();
 
-  if(session){
-
+  if (accesoAnterior.data && accesoAnterior.data.session) {
+    window.rustikLoginViaBarrio = false;
     await mostrarAdministrador();
-
-  }else{
-
-    mostrarLogin();
-
+    return;
   }
+
+  const accesoBarrio = await barrioAuthClient.auth.getSession();
+
+  if (accesoBarrio.data && accesoBarrio.data.session) {
+    window.rustikLoginViaBarrio = true;
+    await mostrarAdministrador();
+    return;
+  }
+
+  mostrarLogin();
 
 }
 
@@ -1253,11 +1276,25 @@ function mostrarLogin(){
 
 async function mostrarAdministrador(){
 
-  pantallaLogin.style.display =
-    "none";
+  pantallaLogin.style.display = "none";
+  pantallaAdmin.style.display = "block";
 
-  pantallaAdmin.style.display =
-    "block";
+  const panelesAnteriores = document.querySelectorAll(
+    "#pantallaAdmin .contenedor > section.panel:not(#barrioPanel)"
+  );
+
+  panelesAnteriores.forEach(function(panel){
+    panel.hidden = window.rustikLoginViaBarrio;
+  });
+
+  if (window.rustikLoginViaBarrio) {
+    contadorProductos.textContent = "Acceso mediante Barrio Digital";
+    listaProductos.innerHTML =
+      '<div class="cargando">La administración del menú antiguo permanece separada. Abre el panel BARRIO DIGITAL para trabajar con Catálogos e Inventario.</div>';
+
+    window.dispatchEvent(new Event("rustik-barrio-login"));
+    return;
+  }
 
   await cargarProductos();
 
@@ -1274,8 +1311,13 @@ document
     "click",
     async function(){
 
-      await supabaseClient.auth.signOut();
+      if (window.rustikLoginViaBarrio) {
+        await barrioAuthClient.auth.signOut();
+      } else {
+        await supabaseClient.auth.signOut();
+      }
 
+      window.rustikLoginViaBarrio = false;
       mostrarLogin();
 
     }
@@ -2156,6 +2198,8 @@ filtroSeccion.addEventListener(
 comprobarSesion();
 
 </script>
+
+<script src="./barrio-integration.js"></script>
 
 </body>
 
