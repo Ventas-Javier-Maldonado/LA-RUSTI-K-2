@@ -109,7 +109,7 @@
           .from("bd_categorias")
           .select("id,nombre,orden")
           .eq("negocio_id", NEGOCIO_ID)
-          .eq("estado", "activo")
+          .eq("estado", "activa")
           .order("orden", { ascending: true }),
         client
           .from("bd_productos")
