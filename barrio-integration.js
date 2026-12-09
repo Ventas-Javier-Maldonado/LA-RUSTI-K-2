@@ -7,17 +7,11 @@
 
   if (!window.supabase || !window.supabase.createClient) return;
 
-  const barrio = window.supabase.createClient(
-    "https://ujcdbtxsdqzteterqgzx.supabase.co",
-    "sb_publishable_EaTIwSrBCov2hLpj-7uCGA_qD-6tu82",
-    {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        storageKey: "rustik-barrio-digital-auth"
-      }
-    }
-  );
+  const barrio = window.barrioAuthClient;
+  if (!barrio) {
+    console.error("No se encontró el cliente compartido de Barrio Digital.");
+    return;
+  }
 
   const state = {
     negocios: [],
