@@ -286,6 +286,31 @@
     }
   }
 
+  window.addEventListener("rustik-barrio-login", async function () {
+    panel.hidden = false;
+
+    const sessionResult = await barrio.auth.getSession();
+
+    if (sessionResult.error || !sessionResult.data.session) {
+      showLogin();
+      message(
+        "La sesión de Barrio Digital no está disponible. Inicia sesión nuevamente desde el panel.",
+        "error"
+      );
+      return;
+    }
+
+    try {
+      await loadBusinesses();
+    } catch (error) {
+      showLogin();
+      message(
+        error.message || "No se pudo cargar el negocio de Barrio Digital.",
+        "error"
+      );
+    }
+  });
+
   openButton.addEventListener("click", async function () {
     panel.hidden = !panel.hidden;
     if (panel.hidden) return;
