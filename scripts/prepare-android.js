@@ -3,8 +3,10 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const web = path.join(root, "www");
+const assets = path.join(root, "assets");
 
 fs.mkdirSync(web, { recursive: true });
+fs.mkdirSync(assets, { recursive: true });
 
 for (const file of [
   "index.html",
@@ -27,4 +29,11 @@ for (const folder of ["images", "music", "assets-productos"]) {
   }
 }
 
-console.log("Carpeta www conservada y actualizada para LA RUSTI-K Food Android.");
+const appIcon = path.join(root, "images", "icons", "icon-512.png");
+if (!fs.existsSync(appIcon)) {
+  throw new Error("No se encontró images/icons/icon-512.png para el icono Android.");
+}
+
+fs.copyFileSync(appIcon, path.join(assets, "icon.png"));
+
+console.log("Archivos web preparados y logotipo listo para generar el icono nativo Android.");
