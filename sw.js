@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "rustik-food-v3";
+const CACHE_NAME = "rustik-food-v4";
 
 const FILES_TO_CACHE = [
   "./",
