@@ -1,0 +1,9 @@
+{
+  "appId": "mx.barriodigital.larustikfood",
+  "appName": "LA RUSTI-K Food",
+  "webDir": "www",
+  "backgroundColor": "#071019",
+  "server": {
+    "androidScheme": "https"
+  }
+}
