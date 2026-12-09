@@ -372,6 +372,175 @@
     }
   });
 
+
+  /* OPERACIONES REALES: MENU, INSUMOS Y RECETAS */
+  function ensureForms() {
+    if (el("bdOps")) return;
+    var host = el("barrioContenido");
+    var ops = document.createElement("div");
+    ops.id = "bdOps";
+    ops.innerHTML =
+      '<section class="barrio-module"><h3>Administrar menú</h3>' +
+      '<form id="bdProductForm" class="grid-form">' +
+      '<div><label>Nombre del platillo</label><input name="nombre" required maxlength="180"></div>' +
+      '<div><label>Categoría</label><select name="categoria_id" id="bdProductCategory"></select></div>' +
+      '<div><label>Precio (MXN)</label><input name="precio" type="number" min="0" step=".01" required></div>' +
+      '<div><label>Unidad</label><select name="unidad_medida"><option value="pieza">Pieza</option><option value="porción">Porción</option></select></div>' +
+      '<div class="campo-completo"><label>Descripción</label><textarea name="descripcion"></textarea></div>' +
+      '<div class="campo-completo"><label>Fotografía (JPG, PNG o WebP)</label><input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></div>' +
+      '<div class="campo-completo"><button class="btn-guardar" type="submit">GUARDAR PLATILLO</button></div></form>' +
+      '<div id="bdProductStatus" class="barrio-status"></div>' +
+      '<div class="barrio-table-wrap"><table><thead><tr><th>Platillo</th><th>Precio</th><th>Estado</th><th>Publicado</th><th>Acción</th></tr></thead><tbody id="bdProductRows"></tbody></table></div></section>' +
+      '<section class="barrio-module"><h3>Administrar inventario</h3>' +
+      '<form id="bdInsumoForm" class="grid-form"><div><label>Nombre del insumo</label><input name="nombre" required minlength="2"></div>' +
+      '<div><label>Categoría</label><input name="categoria"></div><div><label>Unidad base</label><select name="unidad_base"><option value="g">Gramos (g)</option><option value="ml">Mililitros (ml)</option><option value="pieza">Piezas</option></select></div>' +
+      '<div><label>Stock mínimo</label><input name="stock_minimo" type="number" min="0" step=".001" value="0"></div>' +
+      '<div><label>Costo por unidad base</label><input name="costo_por_unidad" type="number" min="0" step=".0001"></div>' +
+      '<div class="campo-completo"><button class="btn-guardar" type="submit">GUARDAR INSUMO</button></div></form>' +
+      '<form id="bdMovementForm" class="grid-form"><div><label>Insumo</label><select name="insumo_id" id="bdMovementInsumo"></select></div>' +
+      '<div><label>Movimiento</label><select name="tipo"><option value="entrada">Entrada</option><option value="salida">Salida / merma</option><option value="ajuste">Ajuste</option></select></div>' +
+      '<div><label>Cantidad</label><input name="cantidad" type="number" min="0.001" step=".001" required></div>' +
+      '<div><label>Motivo</label><input name="motivo"></div><div class="campo-completo"><button class="btn-guardar" type="submit">REGISTRAR MOVIMIENTO</button></div></form>' +
+      '<div class="barrio-table-wrap"><table><thead><tr><th>Insumo</th><th>Existencia</th><th>Unidad</th><th>Mínimo</th><th>Costo unitario</th></tr></thead><tbody id="bdInsumoRows"></tbody></table></div></section>' +
+      '<section class="barrio-module"><h3>Recetas y costo por platillo</h3>' +
+      '<form id="bdRecipeForm" class="grid-form"><div><label>Platillo</label><select name="producto_id" id="bdRecipeProduct"></select></div>' +
+      '<div><label>Notas de preparación</label><input name="notas"></div>' +
+      '<div class="campo-completo" id="bdRecipeLines"></div><div class="campo-completo"><button type="button" class="btn-cancelar" id="bdAddRecipeLine" style="display:inline-block">AGREGAR INGREDIENTE</button> <button class="btn-guardar" type="submit">GUARDAR RECETA</button></div></form>' +
+      '<p id="bdRecipeCost" class="preview-info">Costo estimado por porción: $0.00</p>' +
+      '<div class="barrio-table-wrap"><table><thead><tr><th>Platillo</th><th>Ingredientes</th><th>Costo por porción</th></tr></thead><tbody id="bdRecipeRows"></tbody></table></div></section>';
+    host.appendChild(ops);
+
+    function fillSelect(id, rows, label, empty) {
+      el(id).innerHTML = (empty ? '<option value="">Sin categoría</option>' : '') +
+        rows.map(function (r) { return '<option value="' + safe(r.id) + '">' + safe(r[label]) + '</option>'; }).join("");
+    }
+    function renderOps() {
+      fillSelect("bdProductCategory", state.catalogoData ? state.catalogoData.categorias : [], "nombre", true);
+      fillSelect("bdMovementInsumo", state.inventoryData ? state.inventoryData.insumos : [], "nombre", false);
+      fillSelect("bdRecipeProduct", state.catalogoData ? state.catalogoData.productos.filter(function(p){return p.estado==="activo";}) : [], "nombre", false);
+      el("bdProductRows").innerHTML = state.catalogoData && state.catalogoData.productos.length ?
+        state.catalogoData.productos.map(function(p) {
+          return '<tr><td>' + safe(p.nombre) + '</td><td>' + money(p.precio) + '</td><td>' + safe(p.estado) + '</td><td>' + (p.publicado ? 'Sí' : 'No') + '</td><td><button type="button" class="btn-editar" data-bd-pub="' + safe(p.id) + '" data-value="' + (!p.publicado) + '">' + (p.publicado ? 'OCULTAR' : 'PUBLICAR') + '</button></td></tr>';
+        }).join("") : '<tr><td colspan="5">No hay platillos registrados.</td></tr>';
+      el("bdInsumoRows").innerHTML = state.inventoryData && state.inventoryData.insumos.length ?
+        state.inventoryData.insumos.map(function(i) {
+          return '<tr><td>' + safe(i.nombre) + '</td><td>' + Number(i.stock_actual) + '</td><td>' + safe(i.unidad_base) + '</td><td>' + Number(i.stock_minimo) + '</td><td>' + (i.costo_por_unidad == null ? '—' : money(i.costo_por_unidad)) + '</td></tr>';
+        }).join("") : '<tr><td colspan="5">No hay insumos registrados.</td></tr>';
+      el("bdRecipeRows").innerHTML = state.inventoryData && state.inventoryData.recetas.length ?
+        state.inventoryData.recetas.map(function(r) {
+          var cost = (r.ingredientes || []).reduce(function(sum,d) {
+            var item = state.inventoryData.insumos.find(function(i){return i.id===d.insumo_id;});
+            return sum + Number(d.cantidad || 0) * Number(item && item.costo_por_unidad || 0);
+          },0);
+          return '<tr><td>' + safe(r.producto_nombre) + '</td><td>' + (r.ingredientes || []).map(function(d){return safe(d.nombre) + ' ' + Number(d.cantidad) + ' ' + safe(d.unidad_base);}).join('<br>') + '</td><td>' + money(cost) + '</td></tr>';
+        }).join("") : '<tr><td colspan="3">Todavía no hay recetas.</td></tr>';
+    }
+    state.renderOps = renderOps;
+    renderOps();
+
+    el("bdProductForm").addEventListener("submit", async function(ev) {
+      ev.preventDefault();
+      var form=ev.currentTarget, fd=new FormData(form), productId;
+      try {
+        var result=await barrio.rpc("bd_catalogo_guardar_producto", {
+          p_negocio_id:state.negocioId,p_producto_id:null,
+          p_datos:{nombre:fd.get("nombre"),categoria_id:fd.get("categoria_id")||null,precio:fd.get("precio"),unidad_medida:fd.get("unidad_medida"),descripcion:fd.get("descripcion")}
+        });
+        if(result.error) throw result.error;
+        productId=result.data;
+        var file=fd.get("imagen");
+        if(file && file.size) {
+          if(!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>6291456) throw new Error("Usa JPG, PNG o WebP de máximo 6 MB.");
+          var ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+          var path=state.negocioId+"/"+productId+"/"+Date.now()+"."+ext;
+          var up=await barrio.storage.from("bd-catalogos").upload(path,file,{contentType:file.type,upsert:false});
+          if(up.error) throw up.error;
+          var reg=await barrio.rpc("bd_catalogo_imagen_registrar",{p_negocio_id:state.negocioId,p_producto_id:productId,p_ruta_storage:path,p_texto_alternativo:fd.get("nombre"),p_es_principal:true});
+          if(reg.error) throw reg.error;
+        }
+        form.reset();
+        await loadModules();
+        el("bdProductStatus").textContent="Platillo guardado. Publica el producto cuando esté listo.";
+      } catch(err) { el("bdProductStatus").textContent=err.message; }
+    });
+
+    el("bdProductRows").addEventListener("click",async function(ev) {
+      var b=ev.target.closest("[data-bd-pub]"); if(!b)return;
+      try {
+        var r=await barrio.rpc("bd_catalogo_producto_publicacion",{p_negocio_id:state.negocioId,p_producto_id:b.dataset.bdPub,p_publicado:b.dataset.value==="true"});
+        if(r.error)throw r.error;
+        await loadModules();
+      } catch(err){el("bdProductStatus").textContent=err.message;}
+    });
+
+    el("bdInsumoForm").addEventListener("submit",async function(ev) {
+      ev.preventDefault(); var fd=new FormData(ev.currentTarget);
+      try {
+        var r=await barrio.rpc("bd_insumo_guardar",{p_negocio_id:state.negocioId,p_insumo_id:null,p_datos:{nombre:fd.get("nombre"),categoria:fd.get("categoria"),unidad_base:fd.get("unidad_base"),stock_minimo:fd.get("stock_minimo"),costo_por_unidad:fd.get("costo_por_unidad")}});
+        if(r.error)throw r.error;
+        ev.currentTarget.reset(); await loadModules();
+      } catch(err){el("bdInventarioEstado").textContent=err.message;}
+    });
+
+    el("bdMovementForm").addEventListener("submit",async function(ev) {
+      ev.preventDefault(); var fd=new FormData(ev.currentTarget);
+      try {
+        var r=await barrio.rpc("bd_insumo_movimiento",{p_negocio_id:state.negocioId,p_insumo_id:fd.get("insumo_id"),p_tipo:fd.get("tipo"),p_cantidad:Number(fd.get("cantidad")),p_motivo:fd.get("motivo"),p_referencia:""});
+        if(r.error)throw r.error;
+        ev.currentTarget.reset(); await loadModules();
+      } catch(err){el("bdInventarioEstado").textContent=err.message;}
+    });
+
+    function addRecipeLine() {
+      var line=document.createElement("div");
+      line.className="bd-recipe-line";
+      line.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) 130px 38px;gap:8px;margin:8px 0";
+      line.innerHTML='<select class="bd-recipe-insumo"></select><input class="bd-recipe-qty" type="number" min=".001" step=".001" placeholder="Cantidad"><button type="button" class="btn-toggle">×</button>';
+      fillSelectOnElement(line.querySelector("select"));
+      line.querySelector("button").addEventListener("click",function(){line.remove();calcRecipeCost();});
+      line.querySelectorAll("input,select").forEach(function(x){x.addEventListener("input",calcRecipeCost);});
+      el("bdRecipeLines").appendChild(line);
+    }
+    function fillSelectOnElement(select) {
+      select.innerHTML=state.inventoryData.insumos.filter(function(i){return i.estado==="activo";}).map(function(i){return '<option value="'+safe(i.id)+'">'+safe(i.nombre)+' ('+safe(i.unidad_base)+')</option>';}).join("");
+    }
+    function calcRecipeCost() {
+      var cost=0;
+      el("bdRecipeLines").querySelectorAll(".bd-recipe-line").forEach(function(line){
+        var ins=state.inventoryData.insumos.find(function(i){return i.id===line.querySelector("select").value;});
+        cost+=Number(line.querySelector("input").value||0)*Number(ins && ins.costo_por_unidad||0);
+      });
+      el("bdRecipeCost").textContent="Costo estimado por porción: "+money(cost);
+    }
+    el("bdAddRecipeLine").addEventListener("click",addRecipeLine);
+    addRecipeLine();
+    el("bdRecipeForm").addEventListener("submit",async function(ev) {
+      ev.preventDefault();
+      var fd=new FormData(ev.currentTarget);
+      var details=Array.from(el("bdRecipeLines").querySelectorAll(".bd-recipe-line")).map(function(line){return {insumo_id:line.querySelector("select").value,cantidad:Number(line.querySelector("input").value)};});
+      try {
+        if(!details.length || details.some(function(d){return !d.insumo_id || d.cantidad<=0;}))throw new Error("Agrega ingredientes y cantidades válidas.");
+        var r=await barrio.rpc("bd_receta_guardar",{p_negocio_id:state.negocioId,p_producto_id:fd.get("producto_id"),p_detalles:details,p_notas:fd.get("notas")});
+        if(r.error)throw r.error;
+        await loadModules();
+        el("bdRecipeCost").textContent="Receta guardada. El consumo se realiza al cobrar la venta.";
+      } catch(err){el("bdRecipeCost").textContent=err.message;}
+    });
+  }
+
+  var originalLoadModules = loadModules;
+  loadModules = async function() {
+    await originalLoadModules();
+    var catalog = await barrio.rpc("bd_catalogo_obtener_panel",{p_negocio_id:state.negocioId});
+    var inventory = await barrio.rpc("bd_insumos_listar",{p_negocio_id:state.negocioId});
+    if(catalog.error) throw catalog.error;
+    if(inventory.error) throw inventory.error;
+    state.catalogoData=catalog.data||{};
+    state.inventoryData=inventory.data||{};
+    ensureForms();
+    state.renderOps();
+  };
+
   el("barrioSalir").addEventListener("click", async function () {
     await barrio.auth.signOut();
     state.negocios = [];
