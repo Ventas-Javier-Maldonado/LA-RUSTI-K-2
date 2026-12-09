@@ -374,6 +374,7 @@
 
 
   /* OPERACIONES REALES: MENU, INSUMOS Y RECETAS */
+  var editingProductId = null;
   function ensureForms() {
     if (el("bdOps")) return;
     var host = el("barrioContenido");
@@ -390,6 +391,7 @@
       '<div class="campo-completo"><label>Fotografía (JPG, PNG o WebP)</label><input name="imagen" type="file" accept="image/jpeg,image/png,image/webp"></div>' +
       '<div class="campo-completo"><button class="btn-guardar" type="submit">GUARDAR PLATILLO</button></div></form>' +
       '<div id="bdProductStatus" class="barrio-status"></div>' +
+      '<form id="bdCategoryForm" class="grid-form"><div><label>Nueva categoría</label><input name="nombre" required maxlength="120"></div><div><label>Descripción</label><input name="descripcion"></div><div class="campo-completo"><button class="btn-guardar" type="submit">AGREGAR CATEGORÍA</button></div></form>' +
       '<div class="barrio-table-wrap"><table><thead><tr><th>Platillo</th><th>Precio</th><th>Estado</th><th>Publicado</th><th>Acción</th></tr></thead><tbody id="bdProductRows"></tbody></table></div></section>' +
       '<section class="barrio-module"><h3>Administrar inventario</h3>' +
       '<form id="bdInsumoForm" class="grid-form"><div><label>Nombre del insumo</label><input name="nombre" required minlength="2"></div>' +
@@ -420,7 +422,7 @@
       fillSelect("bdRecipeProduct", state.catalogoData ? state.catalogoData.productos.filter(function(p){return p.estado==="activo";}) : [], "nombre", false);
       el("bdProductRows").innerHTML = state.catalogoData && state.catalogoData.productos.length ?
         state.catalogoData.productos.map(function(p) {
-          return '<tr><td>' + safe(p.nombre) + '</td><td>' + money(p.precio) + '</td><td>' + safe(p.estado) + '</td><td>' + (p.publicado ? 'Sí' : 'No') + '</td><td><button type="button" class="btn-editar" data-bd-pub="' + safe(p.id) + '" data-value="' + (!p.publicado) + '">' + (p.publicado ? 'OCULTAR' : 'PUBLICAR') + '</button></td></tr>';
+          return '<tr><td>' + safe(p.nombre) + '</td><td>' + money(p.precio) + '</td><td>' + safe(p.estado) + '</td><td>' + (p.publicado ? 'Sí' : 'No') + '</td><td><button type="button" class="btn-editar" data-bd-edit="' + safe(p.id) + '">EDITAR</button> <button type="button" class="btn-toggle" data-bd-pub="' + safe(p.id) + '" data-value="' + (!p.publicado) + '">' + (p.publicado ? 'OCULTAR' : 'PUBLICAR') + '</button></td></tr>';
         }).join("") : '<tr><td colspan="5">No hay platillos registrados.</td></tr>';
       el("bdInsumoRows").innerHTML = state.inventoryData && state.inventoryData.insumos.length ?
         state.inventoryData.insumos.map(function(i) {
@@ -443,7 +445,7 @@
       var form=ev.currentTarget, fd=new FormData(form), productId;
       try {
         var result=await barrio.rpc("bd_catalogo_guardar_producto", {
-          p_negocio_id:state.negocioId,p_producto_id:null,
+          p_negocio_id:state.negocioId,p_producto_id:editingProductId,
           p_datos:{nombre:fd.get("nombre"),categoria_id:fd.get("categoria_id")||null,precio:fd.get("precio"),unidad_medida:fd.get("unidad_medida"),descripcion:fd.get("descripcion")}
         });
         if(result.error) throw result.error;
@@ -459,17 +461,46 @@
           if(reg.error) throw reg.error;
         }
         form.reset();
+        editingProductId=null;
         await loadModules();
         el("bdProductStatus").textContent="Platillo guardado. Publica el producto cuando esté listo.";
       } catch(err) { el("bdProductStatus").textContent=err.message; }
     });
 
     el("bdProductRows").addEventListener("click",async function(ev) {
+      var edit=ev.target.closest("[data-bd-edit]");
+      if(edit) {
+        var p=state.catalogoData.productos.find(function(x){return x.id===edit.dataset.bdEdit;});
+        if(p) {
+          editingProductId=p.id;
+          var f=el("bdProductForm");
+          f.elements.nombre.value=p.nombre||"";
+          f.elements.categoria_id.value=p.categoria_id||"";
+          f.elements.precio.value=p.precio||0;
+          f.elements.unidad_medida.value=p.unidad_medida||"pieza";
+          f.elements.descripcion.value=p.descripcion||"";
+          el("bdProductStatus").textContent="Editando "+p.nombre+". Guarda para aplicar los cambios.";
+          f.scrollIntoView({behavior:"smooth",block:"center"});
+        }
+        return;
+      }
       var b=ev.target.closest("[data-bd-pub]"); if(!b)return;
       try {
         var r=await barrio.rpc("bd_catalogo_producto_publicacion",{p_negocio_id:state.negocioId,p_producto_id:b.dataset.bdPub,p_publicado:b.dataset.value==="true"});
         if(r.error)throw r.error;
         await loadModules();
+      } catch(err){el("bdProductStatus").textContent=err.message;}
+    });
+
+    el("bdCategoryForm").addEventListener("submit",async function(ev) {
+      ev.preventDefault();
+      var fd=new FormData(ev.currentTarget);
+      try {
+        var r=await barrio.rpc("bd_catalogo_guardar_categoria",{p_negocio_id:state.negocioId,p_categoria_id:null,p_datos:{nombre:fd.get("nombre"),descripcion:fd.get("descripcion"),orden:(state.catalogoData.categorias||[]).length+1}});
+        if(r.error)throw r.error;
+        ev.currentTarget.reset();
+        await loadModules();
+        el("bdProductStatus").textContent="Categoría agregada.";
       } catch(err){el("bdProductStatus").textContent=err.message;}
     });
 
