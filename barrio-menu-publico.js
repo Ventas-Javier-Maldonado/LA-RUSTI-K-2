@@ -16,12 +16,17 @@
     return String(value == null ? "" : value);
   }
 
-  function imageUrl(path) {
+  async function imageUrl(path) {
     if (!path) return "";
     if (/^https?:\/\//i.test(path)) return path;
     let cleanPath = String(path).replace(/^\/+/, "");
     cleanPath = cleanPath.replace(/^bd-catalogos\//, "");
-    return client.storage.from(BUCKET).getPublicUrl(cleanPath).data.publicUrl;
+    const result = await client.storage.from(BUCKET).createSignedUrl(cleanPath, 3600);
+    if (result.error) {
+      console.warn("No se pudo generar URL de imagen:", result.error.message);
+      return "";
+    }
+    return result.data.signedUrl;
   }
 
   function createCard(product, image) {
@@ -137,11 +142,11 @@
       if (imageResult.error) throw imageResult.error;
 
       const imageByProduct = {};
-      (imageResult.data || []).forEach(function (item) {
+      await Promise.all((imageResult.data || []).map(async function (item) {
         if (!imageByProduct[item.producto_id]) {
-          imageByProduct[item.producto_id] = imageUrl(item.ruta_storage);
+          imageByProduct[item.producto_id] = await imageUrl(item.ruta_storage);
         }
-      });
+      }));
 
       const main = document.getElementById("menu");
       let dynamic = document.getElementById("barrioLiveMenu");
