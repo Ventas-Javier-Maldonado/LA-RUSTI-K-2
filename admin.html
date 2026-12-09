@@ -1198,6 +1198,23 @@ formLogin.addEventListener(
     const email = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
 
+    mostrarMensaje(
+      mensajeLogin,
+      "Verificando cuenta de Barrio Digital...",
+      "ok"
+    );
+
+    const accesoBarrio = await barrioAuthClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (!accesoBarrio.error) {
+      window.rustikLoginViaBarrio = true;
+      await mostrarAdministrador();
+      return;
+    }
+
     const accesoAnterior = await supabaseClient.auth.signInWithPassword({
       email,
       password
@@ -1211,26 +1228,11 @@ formLogin.addEventListener(
 
     mostrarMensaje(
       mensajeLogin,
-      "Verificando cuenta de Barrio Digital...",
-      "ok"
+      "No se pudo iniciar sesión en Barrio Digital ni en el acceso anterior. " +
+      "Barrio Digital: " + accesoBarrio.error.message +
+      " · Acceso anterior: " + accesoAnterior.error.message,
+      "error"
     );
-
-    const accesoBarrio = await barrioAuthClient.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (accesoBarrio.error) {
-      mostrarMensaje(
-        mensajeLogin,
-        "No se pudo iniciar sesión. " + accesoBarrio.error.message,
-        "error"
-      );
-      return;
-    }
-
-    window.rustikLoginViaBarrio = true;
-    await mostrarAdministrador();
 
   }
 );
