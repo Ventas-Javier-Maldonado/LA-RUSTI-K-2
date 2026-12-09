@@ -11,6 +11,27 @@
   const BUCKET = "bd-catalogos";
 
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const main = document.getElementById("menu");
+  const dynamic = document.createElement("section");
+  dynamic.id = "barrioLiveMenu";
+  dynamic.textContent = "Cargando menú actualizado…";
+  main.setAttribute("data-barrio-live", "true");
+  const promos = main.querySelector(".promos-section");
+  if (promos && promos.nextSibling) main.insertBefore(dynamic, promos.nextSibling);
+  else main.appendChild(dynamic);
+
+  const styles = document.createElement("style");
+  styles.textContent =
+    "#menu[data-barrio-live='true'] .section-title," +
+    "#menu[data-barrio-live='true'] .menu-grid," +
+    "#menu[data-barrio-live='true'] .two-col," +
+    "#menu[data-barrio-live='true'] .note{display:none!important}" +
+    "#barrioLiveMenu .bd-live-category{margin:25px 0}" +
+    "#barrioLiveMenu .bd-live-title{font-family:'Caveat Brush',cursive;color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 15px;text-shadow:3px 3px 0 #000}" +
+    "#barrioLiveMenu .bd-live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}" +
+    "@media(max-width:900px){#barrioLiveMenu .bd-live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
+    "@media(max-width:620px){#barrioLiveMenu .bd-live-grid{grid-template-columns:1fr}}";
+  document.head.appendChild(styles);
 
   function clean(value) {
     return String(value == null ? "" : value);
@@ -126,7 +147,8 @@
 
       const products = productResult.data || [];
       if (!products.length) {
-        console.info("Barrio Digital está conectado; aún no hay productos publicados. Se conserva el menú local.");
+        dynamic.textContent = "Estamos actualizando nuestro menú. Por favor vuelve a consultar en unos minutos.";
+        console.info("Barrio Digital está conectado; no hay productos publicados.");
         return;
       }
 
@@ -148,31 +170,7 @@
         }
       }));
 
-      const main = document.getElementById("menu");
-      let dynamic = document.getElementById("barrioLiveMenu");
-      if (!dynamic) {
-        dynamic = document.createElement("section");
-        dynamic.id = "barrioLiveMenu";
-        const promos = main.querySelector(".promos-section");
-        if (promos && promos.nextSibling) main.insertBefore(dynamic, promos.nextSibling);
-        else main.appendChild(dynamic);
-      }
-
       dynamic.innerHTML = "";
-      dynamic.style.display = "block";
-
-      const styles = document.createElement("style");
-      styles.textContent =
-        "#menu[data-barrio-live='true'] .section-title," +
-        "#menu[data-barrio-live='true'] .menu-grid," +
-        "#menu[data-barrio-live='true'] .two-col," +
-        "#menu[data-barrio-live='true'] .note{display:none!important}" +
-        "#barrioLiveMenu .bd-live-category{margin:25px 0}" +
-        "#barrioLiveMenu .bd-live-title{font-family:'Caveat Brush',cursive;color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 15px;text-shadow:3px 3px 0 #000}" +
-        "#barrioLiveMenu .bd-live-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}" +
-        "@media(max-width:900px){#barrioLiveMenu .bd-live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
-        "@media(max-width:620px){#barrioLiveMenu .bd-live-grid{grid-template-columns:1fr}}";
-      document.head.appendChild(styles);
 
       const categories = categoryResult.data || [];
       const groups = new Map();
@@ -212,10 +210,10 @@
         });
       }
 
-      main.setAttribute("data-barrio-live", "true");
       console.info("Menú público cargado desde Barrio Digital:", products.length, "productos.");
     } catch (error) {
-      console.error("No se pudo cargar el menú público de Barrio Digital. Se conserva el menú local.", error);
+      console.error("No se pudo cargar el menú público de Barrio Digital.", error);
+      dynamic.textContent = "No pudimos cargar el menú en este momento. Intenta nuevamente.";
     }
   }
 
