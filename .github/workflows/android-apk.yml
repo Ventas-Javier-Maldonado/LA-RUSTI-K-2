@@ -37,6 +37,9 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
+      - name: Preparar archivos web antes de crear Android
+        run: npm run prepare:android
+
       - name: Crear proyecto Android
         run: npx cap add android
 
