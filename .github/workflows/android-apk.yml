@@ -43,6 +43,9 @@ jobs:
       - name: Crear proyecto Android
         run: npx cap add android
 
+      - name: Generar iconos nativos Android
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#071019' --iconBackgroundColorDark '#071019'
+
       - name: Preparar archivos web y sincronizar
         run: npm run build:android
 
