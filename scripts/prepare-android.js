@@ -10,6 +10,7 @@ for (const file of [
   "index.html",
   "admin.html",
   "barrio-integration.js",
+  "barrio-menu-publico.js",
   "manifest.webmanifest",
   "sw.js"
 ]) {
