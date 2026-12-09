@@ -1050,39 +1050,20 @@ button{
 
 <script>
 
-/* =========================================================
-   SUPABASE
-========================================================= */
-
-const SUPABASE_URL =
-  "https://pwtgnmjauhhjtxubqkqh.supabase.co";
-
-const SUPABASE_ANON_KEY =
-  "sb_publishable__A0_2nvE94huF4LMJ7K-qw_OREYX48L";
-
-const supabaseClient =
-  window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
-
-/* AUTENTICACIÓN BARRIO DIGITAL */
-window.barrioAuthClient =
-  window.supabase.createClient(
-    "https://ujcdbtxsdqzteterqgzx.supabase.co",
-    "sb_publishable_EaTIwSrBCov2hLpj-7uCGA_qD-6tu82",
-    {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        storageKey: "rustik-barrio-digital-auth"
-      }
+/* CONEXIÓN ÚNICA: BARRIO DIGITAL */
+window.barrioAuthClient = window.supabase.createClient(
+  "https://ujcdbtxsdqzteterqgzx.supabase.co",
+  "sb_publishable_EaTIwSrBCov2hLpj-7uCGA_qD-6tu82",
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      storageKey: "rustik-barrio-digital-auth"
     }
-  );
-
+  }
+);
 const barrioAuthClient = window.barrioAuthClient;
-
-window.rustikLoginViaBarrio = false;
+window.rustikLoginViaBarrio = true;
 
 
 /* =========================================================
@@ -1190,54 +1171,20 @@ function ocultarMensaje(elemento){
    LOGIN
 ========================================================= */
 
-formLogin.addEventListener(
-  "submit",
-  async function(e){
-
-    e.preventDefault();
-    ocultarMensaje(mensajeLogin);
-
-    const email = document.getElementById("loginEmail").value.trim();
-    const password = document.getElementById("loginPassword").value;
-
-    mostrarMensaje(
-      mensajeLogin,
-      "Verificando cuenta de Barrio Digital...",
-      "ok"
-    );
-
-    const accesoBarrio = await barrioAuthClient.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (!accesoBarrio.error) {
-      window.rustikLoginViaBarrio = true;
-      await mostrarAdministrador();
-      return;
-    }
-
-    const accesoAnterior = await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (!accesoAnterior.error) {
-      window.rustikLoginViaBarrio = false;
-      await mostrarAdministrador();
-      return;
-    }
-
-    mostrarMensaje(
-      mensajeLogin,
-      "No se pudo iniciar sesión en Barrio Digital ni en el acceso anterior. " +
-      "Barrio Digital: " + accesoBarrio.error.message +
-      " · Acceso anterior: " + accesoAnterior.error.message,
-      "error"
-    );
-
+formLogin.addEventListener("submit", async function(e){
+  e.preventDefault();
+  ocultarMensaje(mensajeLogin);
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  mostrarMensaje(mensajeLogin,"Verificando cuenta de Barrio Digital...","ok");
+  const acceso = await barrioAuthClient.auth.signInWithPassword({email,password});
+  if (acceso.error) {
+    mostrarMensaje(mensajeLogin,"No se pudo iniciar sesión en Barrio Digital: " + acceso.error.message,"error");
+    return;
   }
-);
+  window.rustikLoginViaBarrio = true;
+  await mostrarAdministrador();
+});
 
 
 /* =========================================================
@@ -1245,25 +1192,13 @@ formLogin.addEventListener(
 ========================================================= */
 
 async function comprobarSesion(){
-
-  const accesoAnterior = await supabaseClient.auth.getSession();
-
-  if (accesoAnterior.data && accesoAnterior.data.session) {
-    window.rustikLoginViaBarrio = false;
-    await mostrarAdministrador();
-    return;
-  }
-
-  const accesoBarrio = await barrioAuthClient.auth.getSession();
-
-  if (accesoBarrio.data && accesoBarrio.data.session) {
+  const acceso = await barrioAuthClient.auth.getSession();
+  if (acceso.data && acceso.data.session) {
     window.rustikLoginViaBarrio = true;
     await mostrarAdministrador();
     return;
   }
-
   mostrarLogin();
-
 }
 
 
@@ -1309,23 +1244,11 @@ async function mostrarAdministrador(){
    CERRAR SESIÓN
 ========================================================= */
 
-document
-  .getElementById("btnSalir")
-  .addEventListener(
-    "click",
-    async function(){
-
-      if (window.rustikLoginViaBarrio) {
-        await barrioAuthClient.auth.signOut();
-      } else {
-        await supabaseClient.auth.signOut();
-      }
-
-      window.rustikLoginViaBarrio = false;
-      mostrarLogin();
-
-    }
-  );
+document.getElementById("btnSalir").addEventListener("click", async function(){
+  await barrioAuthClient.auth.signOut();
+  window.rustikLoginViaBarrio = true;
+  mostrarLogin();
+});
 
 
 /* =========================================================
