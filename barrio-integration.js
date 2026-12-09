@@ -8,6 +8,8 @@
   if (!window.supabase || !window.supabase.createClient) return;
 
   const barrio = window.barrioAuthClient;
+  const RUSTIK_NEGOCIO_ID = "f38335b2-8dd5-4844-8212-981a18e2ab51";
+
   if (!barrio) {
     console.error("No se encontró el cliente compartido de Barrio Digital.");
     return;
@@ -141,32 +143,45 @@
     const result = await barrio.rpc("bd_mis_negocios");
     if (result.error) throw result.error;
 
-    state.negocios = result.data || [];
-    if (!state.negocios.length) {
-      el("barrioLogin").hidden = true;
+    const negociosDeLaCuenta = Array.isArray(result.data) ? result.data : [];
+    const negocioRustiK = negociosDeLaCuenta.find(function (negocio) {
+      return negocio.negocio_id === RUSTIK_NEGOCIO_ID;
+    });
+
+    if (!negocioRustiK) {
+      state.negocios = [];
+      state.negocioId = null;
       el("barrioContenido").hidden = true;
       el("barrioActualizar").hidden = true;
-      el("barrioSalir").hidden = false;
+      el("barrioSalir").hidden = true;
+      el("barrioPassword").value = "";
+      await barrio.auth.signOut();
+      showLogin();
       message(
-        "La cuenta sí fue reconocida por Barrio Digital, pero no tiene un negocio activo vinculado. Rusti-K todavía no está registrado/asignado a este usuario. No se modificó ningún otro negocio ni ningún dato.",
+        "Acceso denegado: esta cuenta no tiene autorización para administrar LA RUSTI-K. Solicita al administrador de Barrio Digital que le asigne acceso directo a este negocio.",
         "error"
       );
       return;
     }
 
-    el("barrioNegocio").innerHTML = state.negocios.map(function (negocio) {
-      return '<option value="' + safe(negocio.negocio_id) + '">' +
-        safe(negocio.nombre_comercial) + " · " + safe(negocio.rol) +
-        "</option>";
-    }).join("");
+    state.negocios = [negocioRustiK];
+    el("barrioNegocio").innerHTML =
+      '<option value="' + RUSTIK_NEGOCIO_ID + '">' +
+      safe(negocioRustiK.nombre_comercial) + " · " +
+      safe(negocioRustiK.rol) + "</option>";
+    el("barrioNegocio").value = RUSTIK_NEGOCIO_ID;
+    el("barrioNegocio").disabled = true;
 
-    state.negocioId = state.negocios[0].negocio_id;
+    state.negocioId = RUSTIK_NEGOCIO_ID;
     showContent();
     await loadModules();
   }
 
   async function loadModules() {
     if (!state.negocioId) return;
+    if (state.negocioId !== RUSTIK_NEGOCIO_ID) {
+      throw new Error("Acceso denegado: este administrador solo puede operar LA RUSTI-K.");
+    }
 
     el("barrioResumen").innerHTML =
       '<div class="barrio-stat"><strong>…</strong>Productos en catálogo</div>' +
@@ -355,7 +370,14 @@
   });
 
   el("barrioNegocio").addEventListener("change", async function (event) {
-    state.negocioId = event.target.value;
+    if (event.target.value !== RUSTIK_NEGOCIO_ID) {
+      event.target.value = RUSTIK_NEGOCIO_ID;
+      state.negocioId = RUSTIK_NEGOCIO_ID;
+      message("Acceso denegado: este administrador está vinculado únicamente a LA RUSTI-K.", "error");
+      return;
+    }
+
+    state.negocioId = RUSTIK_NEGOCIO_ID;
     try {
       await loadModules();
     } catch (error) {
