@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071019">
+  <title>Mi negocio | LA RUSTI-K</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./mi-negocio.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="./mi-negocio.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <section class="login-screen" id="loginScreen">
+      <div class="login-card">
+        <div class="brand-mark">RK</div>
+        <p class="eyebrow">LA RUSTI-K BURGER 2</p>
+        <h1>MI NEGOCIO</h1>
+        <p class="muted">Entra con tu cuenta de Barrio Digital para administrar tu negocio.</p>
+        <form id="loginForm">
+          <label for="email">Correo electrónico</label>
+          <input id="email" type="email" autocomplete="username" required>
+          <label for="password">Contraseña</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <button class="button button-primary" type="submit">ENTRAR</button>
+        </form>
+        <p class="feedback" id="loginMessage" role="status"></p>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" hidden>
+      <aside class="sidebar">
+        <a class="brand" href="./mi-negocio.html" aria-label="Inicio Mi negocio">
+          <span class="brand-mark small">RK</span>
+          <span><strong>LA RUSTI-K</strong><small>BURGER 2</small></span>
+        </a>
+        <div class="side-label">OPERACIÓN</div>
+        <button class="nav-item active" type="button" data-view="home"><span class="nav-icon">⌂</span> Mi negocio</button>
+        <button class="nav-item" type="button" data-view="cash"><span class="nav-icon">$</span> Caja</button>
+        <button class="nav-item" type="button" data-view="sales"><span class="nav-icon">↗</span> Ventas</button>
+        <button class="nav-item" type="button" data-view="orders"><span class="nav-icon">▤</span> Pedidos y mesas</button>
+        <div class="side-label separated">ADMINISTRACIÓN</div>
+        <a class="nav-item nav-link" href="./admin.html"><span class="nav-icon">☷</span> Catálogo</a>
+        <button class="nav-item" type="button" data-view="inventory"><span class="nav-icon">▦</span> Inventario</button>
+        <button class="nav-item" type="button" data-view="team"><span class="nav-icon">♙</span> Personal</button>
+        <div class="sidebar-bottom">
+          <div class="user-chip"><span class="user-dot"></span><span><strong id="userEmail">Cuenta autorizada</strong><small id="userRole">Acceso verificado</small></span></div>
+          <button class="logout-button" id="logoutButton" type="button">Cerrar sesión</button>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">PANEL DE CONTROL</p>
+            <h1 id="pageTitle">Mi negocio</h1>
+          </div>
+          <div class="top-actions">
+            <span class="connection-pill"><i></i> Cuenta verificada</span>
+            <a class="button button-quiet" href="./index.html">Ver menú</a>
+          </div>
+        </header>
+
+        <section class="view" id="homeView">
+          <div class="welcome-panel">
+            <div>
+              <p class="eyebrow">ESPACIO DE TRABAJO</p>
+              <h2 id="businessName">LA RUSTI-K BURGER 2</h2>
+              <p>Controla la operación diaria desde un solo lugar.</p>
+            </div>
+            <div class="welcome-symbol">RK</div>
+          </div>
+
+          <div class="section-heading">
+            <div><p class="eyebrow">RESUMEN</p><h2>Operación del negocio</h2></div>
+            <span class="section-note">Los datos se mostrarán al conectar cada módulo.</span>
+          </div>
+
+          <div class="summary-grid">
+            <article class="summary-card">
+              <span class="summary-label">Caja activa</span>
+              <strong>—</strong>
+              <small>Estado de la sesión</small>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Ventas de hoy</span>
+              <strong>—</strong>
+              <small>Total del día</small>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Pedidos abiertos</span>
+              <strong>—</strong>
+              <small>Pedidos por atender</small>
+            </article>
+            <article class="summary-card">
+              <span class="summary-label">Personal activo</span>
+              <strong>—</strong>
+              <small>Usuarios autorizados</small>
+            </article>
+          </div>
+
+          <div class="section-heading modules-heading">
+            <div><p class="eyebrow">ACCESOS</p><h2>Administrar</h2></div>
+          </div>
+          <div class="module-grid">
+            <button class="module-card featured" type="button" data-view="cash">
+              <span class="module-icon">$</span><span class="module-tag">OPERACIÓN DIARIA</span>
+              <strong>Caja</strong><small>Apertura, cobros, movimientos y corte.</small><span class="module-arrow">→</span>
+            </button>
+            <button class="module-card" type="button" data-view="sales">
+              <span class="module-icon">↗</span><strong>Ventas</strong><small>Consulta de ventas y formas de pago.</small><span class="module-arrow">→</span>
+            </button>
+            <button class="module-card" type="button" data-view="orders">
+              <span class="module-icon">▤</span><strong>Pedidos y mesas</strong><small>Seguimiento de pedidos y cuentas.</small><span class="module-arrow">→</span>
+            </button>
+            <a class="module-card" href="./admin.html">
+              <span class="module-icon">☷</span><strong>Catálogo</strong><small>Productos, precios y publicación del menú.</small><span class="module-arrow">→</span>
+            </a>
+            <button class="module-card" type="button" data-view="inventory">
+              <span class="module-icon">▦</span><strong>Inventario</strong><small>Existencias, entradas y salidas.</small><span class="module-arrow">→</span>
+            </button>
+            <button class="module-card" type="button" data-view="team">
+              <span class="module-icon">♙</span><strong>Personal</strong><small>Usuarios, funciones y permisos.</small><span class="module-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="view" id="cashView" hidden>
+          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="section-note">CONTROL DE EFECTIVO</span></div>
+          <div class="cash-intro">
+            <div><p class="eyebrow">OPERACIÓN DIARIA</p><h2>Caja</h2><p>Administra las cajas y las sesiones de trabajo del negocio.</p></div>
+            <span class="cash-status"><i></i> Módulo por conectar</span>
+          </div>
+          <div class="cash-summary">
+            <article class="cash-total"><span>EFECTIVO ESPERADO</span><strong>—</strong><small>Se calcula con cobros y movimientos de la sesión.</small></article>
+            <article class="cash-metric"><span>CAJAS REGISTRADAS</span><strong>—</strong></article>
+            <article class="cash-metric"><span>SESIONES ABIERTAS</span><strong>—</strong></article>
+          </div>
+          <div class="section-heading cash-heading"><div><p class="eyebrow">PUNTOS DE COBRO</p><h2>Tus cajas</h2></div></div>
+          <div class="cash-box-grid">
+            <article class="cash-box-card main-cash">
+              <div class="cash-box-top"><span class="cash-box-icon">$</span><span class="main-label">CAJA PRINCIPAL</span></div>
+              <h3>Caja principal</h3>
+              <p>Concentrará los cobros que no estén asignados a una caja secundaria.</p>
+              <div class="cash-box-data"><span>Estado de sesión</span><strong>—</strong></div>
+              <div class="cash-box-data"><span>Responsable</span><strong>—</strong></div>
+              <button class="button button-primary" type="button" disabled>Abrir caja · Próximamente</button>
+            </article>
+            <article class="cash-box-card secondary-cash">
+              <div class="cash-box-top"><span class="cash-box-icon">＋</span><span class="secondary-label">CAJAS ADICIONALES</span></div>
+              <h3>Otras cajas</h3>
+              <p>Podrás crear cajas por sucursal, mostrador o punto de cobro.</p>
+              <div class="cash-box-data"><span>Cajas secundarias</span><strong>—</strong></div>
+              <button class="button button-outline" type="button" disabled>Administrar cajas · Próximamente</button>
+            </article>
+          </div>
+          <div class="section-heading cash-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2>Actividad de caja</h2></div></div>
+          <div class="activity-panel">
+            <div class="activity-tabs"><span class="tab-active">Sesiones</span><span>Movimientos</span><span>Cortes</span></div>
+            <div class="empty-state"><span class="empty-icon">▤</span><strong>Sin información todavía</strong><p>Al conectar Supabase aparecerán aquí las aperturas, cobros, gastos, retiros y cortes de cada sesión.</p></div>
+          </div>
+          <p class="notice"><strong>Importante:</strong> esta es la estructura visual. Todavía no abre cajas ni registra cobros; esas acciones se habilitarán al conectar y probar las funciones autorizadas de Supabase.</p>
+        </section>
+
+        <section class="view placeholder-view" id="placeholderView" hidden>
+          <button class="back-button" type="button" data-view="home">← Mi negocio</button>
+          <div class="placeholder-card"><span class="module-icon" id="placeholderIcon">▤</span><p class="eyebrow">MÓDULO</p><h2 id="placeholderTitle">Ventas</h2><p>Esta sección se habilitará cuando terminemos su pantalla y conexión.</p></div>
+        </section>
+      </main>
+    </section>
+  </div>
+</body>
+</html>
