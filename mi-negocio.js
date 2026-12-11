@@ -7,6 +7,7 @@
   const STORAGE_KEY = "rustik-barrio-digital-auth";
   const APP_URL = "https://ventas-javier-maldonado.github.io/LA-RUSTI-K-BURGUER2/mi-negocio.html";
   const INVITE_FLAG = "rustik-burger2-set-password";
+  const BUSINESS_ID = "c112d7ca-c4ae-4561-bfbd-dba71adb94fa";
 
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: STORAGE_KEY }
@@ -95,16 +96,19 @@
     }
     const memberships = Array.isArray(result.data) ? result.data : [];
     const member = memberships.find(function (item) {
-      const name = String(item.nombre_comercial || "")
-        .normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "");
-      return name.includes("BURGER2") || name.includes("BURGUER2");
+      return String(item.negocio_id || "").trim().toLowerCase() === BUSINESS_ID;
     });
     if (!member) {
+      const ids = memberships.map(function (item) {
+        return String(item.negocio_id || "sin ID");
+      }).join(", ");
       showLogin();
-      showMessage("La contraseña quedó creada. Administración aún debe asignar esta cuenta a LA RUSTI-K BURGER 2.", "error");
+      showMessage(
+        "La cuenta inició sesión, pero la consulta no devolvió el ID autorizado de LA RUSTI-K BURGER 2. " +
+        (ids ? "IDs recibidos: " + ids : "La consulta no devolvió negocios para esta cuenta.") +
+        " No se modificaron permisos.",
+        "error"
+      );
       return;
     }
     showWorkspace(member, session);
