@@ -404,6 +404,7 @@
     ops.id = "bdOps";
     ops.innerHTML =
       '<section class="barrio-module"><h3>Administrar menú</h3>' +
+      '<div class="campo-completo"><button type="button" class="btn-guardar" id="bdImportOriginal">COPIAR FOTOS ORIGINALES A SUPABASE</button><p id="bdImportStatus" class="barrio-status">Importa las fotografías que ya vienen en el menú original de Rusti-K.</p></div>' +
       '<form id="bdProductForm" class="grid-form">' +
       '<div><label>Nombre del platillo</label><input name="nombre" required maxlength="180"></div>' +
       '<div><label>Categoría</label><select name="categoria_id" id="bdProductCategory"></select></div>' +
@@ -433,6 +434,28 @@
       '<p id="bdRecipeCost" class="preview-info">Costo estimado por porción: $0.00</p>' +
       '<div class="barrio-table-wrap"><table><thead><tr><th>Platillo</th><th>Ingredientes</th><th>Costo por porción</th></tr></thead><tbody id="bdRecipeRows"></tbody></table></div></section>';
     host.appendChild(ops);
+
+    el("bdImportOriginal").addEventListener("click", async function () {
+      var button = el("bdImportOriginal");
+      var status = el("bdImportStatus");
+      button.disabled = true;
+      status.textContent = "Copiando fotografías originales a Supabase. No cierres esta pantalla…";
+      try {
+        var result = await barrio.functions.invoke("bd-importar-menu-rustik", {
+          body: { negocio_id: state.negocioId }
+        });
+        if (result.error) throw result.error;
+        if (result.data && result.data.error) throw new Error(result.data.error);
+        var copied = Number(result.data && result.data.copiadas || 0);
+        var total = Number(result.data && result.data.total || 0);
+        status.textContent = copied + " de " + total + " fotografías copiadas al almacenamiento privado de Supabase. Las imágenes siguen protegidas por el acceso del negocio.";
+        await loadModules();
+      } catch (error) {
+        status.textContent = "No se pudieron copiar las fotografías: " + (error.message || "Error desconocido.");
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     function fillSelect(id, rows, label, empty) {
       el(id).innerHTML = (empty ? '<option value="">Sin categoría</option>' : '') +
