@@ -150,6 +150,8 @@ function applyPermissions(){
   const canRecipes=state.permissions.has("inventario.gestionar");
   const canOrders=state.permissions.has("pedidos.gestionar");
   const canBusiness=state.permissions.has("negocio.configurar");
+  const canOverview=canCatalog||canPromos||canRecipes||canBusiness;
+  document.querySelectorAll('[data-view="inicio"],[data-view="publico"]').forEach(el=>el.hidden=!canOverview);
   document.querySelectorAll('[data-view="editor"],[data-view="categorias"]').forEach(el=>el.hidden=!canCatalog);
   document.querySelectorAll('[data-view="promociones"]').forEach(el=>el.hidden=!canPromos);
   document.querySelectorAll('[data-view="recetas"]').forEach(el=>el.hidden=!canRecipes);
