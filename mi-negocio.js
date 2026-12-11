@@ -59,13 +59,11 @@ async function loadData(){
     runQuery(db.from("bd_pagos").select("id,venta_id,metodo,monto,referencia,recibido_por,created_at").order("created_at",{ascending:false}).limit(1000)),
     runQuery(db.from("bd_auditoria").select("id,usuario_id,accion,entidad,entidad_id,detalle,created_at").order("created_at",{ascending:false}).limit(500)),
     runQuery(db.from("bd_sucursales").select("id,codigo,nombre,activa").eq("activa",true).order("nombre")),
-    runQuery(db.from("bd_perfiles").select("id,nombre,email")),
-    runQuery(db.from("bd_cuenta_detalles").select("id,cuenta_id,articulo_id,nombre_articulo,cantidad,precio_unitario,notas,usuario_id,created_at").order("created_at",{ascending:true}).limit(2000))
+    runQuery(db.from("bd_perfiles").select("id,nombre,email"))
   ]);
   state.employees=results[0];
   state.categories=results[1];
   state.articles=results[2];
-  state.accountDetails=results[15];
   state.inventory=results[2].map(item=>{
     const stocks=results[3].filter(x=>x.articulo_id===item.id);
     const stock=stocks.reduce((sum,x)=>sum+Number(x.cantidad||0),0);
@@ -78,6 +76,8 @@ async function loadData(){
   state.cashSessions=results[7].map(x=>({...x,cashboxName:results[6].find(c=>c.id===x.caja_id)?.nombre||"Caja",employeeName:results[0].find(e=>e.id===x.responsable_empleado_id)?.nombre||"Sin asignar"}));
   state.mesas=results[8];
   state.tables=results[9].map(x=>({...x,table:results[8].find(m=>m.id===x.mesa_id)?.nombre||x.nombre||"Cuenta",customer:x.nombre||"—",employeeName:results[0].find(e=>e.id===x.responsable_empleado_id)?.nombre||"Sin asignar",opened:x.abierta_at}));
+  const openAccountIds=state.tables.filter(x=>x.estado==="abierta").map(x=>x.id);
+  state.accountDetails=openAccountIds.length?await runQuery(db.from("bd_cuenta_detalles").select("id,cuenta_id,articulo_id,nombre_articulo,cantidad,precio_unitario,notas,usuario_id,created_at").in("cuenta_id",openAccountIds).order("created_at",{ascending:true})):[];
   state.sales=results[10].map(x=>({...x,date:x.fecha_venta,cashboxName:state.cashSessions.find(s=>s.id===x.sesion_caja_id)?.cashboxName||"Sin caja",employeeName:"Usuario"}));
   state.payments=results[11];
   state.audit=results[12];
