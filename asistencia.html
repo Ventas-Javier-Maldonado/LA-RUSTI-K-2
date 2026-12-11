@@ -33,22 +33,31 @@ const URL="https://ofrhornuybsxqtmlmuqw.supabase.co";
 const KEY="sb_publishable_f6wYBCnKGo4eKRZWqNSm4Q_2T9zdG8u";
 const db=window.supabase.createClient(URL,KEY);
 const form=document.getElementById("form"),button=document.getElementById("submit"),message=document.getElementById("message");
-form.addEventListener("submit",async function(event){
- event.preventDefault();button.disabled=true;button.textContent="REGISTRANDO...";message.textContent="";
+async function registerAttendance(){
+ button.disabled=true;button.textContent="REGISTRANDO...";message.textContent="";
  document.getElementById("result").classList.add("hidden");
  try{
-  const {data:login,error:loginError}=await db.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
-  if(loginError)throw loginError;
   const {data,error}=await db.rpc("bd_registrar_asistencia_qr");
   if(error)throw error;
   document.getElementById("kind").textContent=data.tipo;
   document.getElementById("employee").textContent=data.empleado;
   document.getElementById("datetime").textContent=new Date(data.hora).toLocaleString("es-MX",{dateStyle:"long",timeStyle:"medium",timeZone:"America/Mexico_City"});
   document.getElementById("result").classList.remove("hidden");
-  form.reset();
-  await db.auth.signOut();
- }catch(error){message.textContent=error.message||"No fue posible registrar la asistencia.";try{await db.auth.signOut()}catch(_){}}
+  form.classList.add("hidden");
+ }catch(error){message.textContent=error.message||"No fue posible registrar la asistencia.";}
  finally{button.disabled=false;button.textContent="REGISTRAR ASISTENCIA"}
+}
+form.addEventListener("submit",async function(event){
+ event.preventDefault();button.disabled=true;button.textContent="VERIFICANDO...";
+ try{
+  const {error}=await db.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+  if(error)throw error;
+  await registerAttendance();
+ }catch(error){message.textContent=error.message||"No fue posible iniciar sesión.";button.disabled=false;button.textContent="REGISTRAR ASISTENCIA";}
+});
+db.auth.getSession().then(({data,error})=>{
+ if(error){message.textContent=error.message;return;}
+ if(data.session){form.classList.add("hidden");registerAttendance();}
 });
 })();
 </script>
