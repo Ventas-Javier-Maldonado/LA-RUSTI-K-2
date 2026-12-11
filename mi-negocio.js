@@ -24,6 +24,18 @@
   const newPasswordInput = document.getElementById("newPassword");
   const confirmPasswordInput = document.getElementById("confirmPassword");
 
+
+  document.querySelectorAll("[data-password-toggle]").forEach(function (toggle) {
+    toggle.addEventListener("click", function () {
+      const input = document.getElementById(toggle.getAttribute("data-password-toggle"));
+      if (!input) return;
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      toggle.textContent = reveal ? "Ocultar" : "Mostrar";
+      toggle.setAttribute("aria-pressed", reveal ? "true" : "false");
+    });
+  });
+
   function showMessage(text, type) {
     loginMessage.textContent = text || "";
     loginMessage.className = "feedback" + (type ? " " + type : "");
