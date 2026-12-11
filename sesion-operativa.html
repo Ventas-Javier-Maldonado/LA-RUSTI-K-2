@@ -67,12 +67,11 @@ async function activate(){
  if(existing&&(existing.area_qr_id!==area.id||!fresh)){
   sessionId=existing.id;
   switchAfterClose=true;
-  const {data:previousArea,error:previousAreaError}=await db.from("bd_areas_qr").select("nombre").eq("id",existing.area_qr_id).single();
-  if(previousAreaError)throw previousAreaError;
+  const {data:previousArea}=await db.from("bd_areas_qr").select("nombre").eq("id",existing.area_qr_id).maybeSingle();
   $("loginForm").classList.add("hidden");
   $("activePanel").classList.remove("hidden");
   $("closeSession").textContent="CERRAR SESIÓN ANTERIOR Y ENTRAR AL SALÓN";
-  $("activeMessage").textContent="Tienes una sesión anterior en "+previousArea.nombre+". Ciérrala para activar la sesión de Salón y mesas.";
+  $("activeMessage").textContent="Tienes una sesión anterior en "+(previousArea?.nombre||"otra área")+". Ciérrala para activar la sesión de Salón y mesas.";
   message("Es necesario cerrar la sesión operativa anterior antes de cambiar de área.");
   return;
  }
