@@ -10,7 +10,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=v=>v?new Date(v).toLocaleString("es-MX"):"—";
-const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],profiles:[],audit:[]};
+const empty={employees:[],history:[],tables:[],accountDetails:[],articles:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],profiles:[],audit:[]};
 let state=structuredClone(empty);
 let currentUser=null;
 let busy=false;
@@ -53,16 +53,19 @@ async function loadData(){
     runQuery(db.from("bd_movimientos_inventario").select("id,articulo_id,tipo,cantidad,almacen_origen_id,almacen_destino_id,observaciones,usuario_id,created_at").order("created_at",{ascending:false}).limit(250)),
     runQuery(db.from("bd_cajas").select("id,codigo,nombre,activa").order("nombre")),
     runQuery(db.from("bd_caja_sesiones").select("id,caja_id,usuario_apertura,usuario_cierre,responsable_empleado_id,apertura_at,cierre_at,fondo_inicial,efectivo_esperado,efectivo_contado,diferencia,estado,observaciones").order("apertura_at",{ascending:false}).limit(250)),
-    runQuery(db.from("bd_mesas").select("id,codigo,nombre,estado,activa").eq("activa",true).order("codigo")),
+    runQuery(db.from("bd_mesas").select("id,codigo,nombre,estado,activa,capacidad,sucursal_id").order("codigo")),
     runQuery(db.from("bd_cuentas").select("id,mesa_id,nombre,estado,subtotal,total,responsable_empleado_id,abierta_por,cerrada_por,abierta_at,cerrada_at").order("abierta_at",{ascending:false}).limit(250)),
     runQuery(db.from("bd_ventas").select("id,folio,sesion_caja_id,estado,subtotal,total,notas,usuario_id,fecha_venta").order("fecha_venta",{ascending:false}).limit(500)),
     runQuery(db.from("bd_pagos").select("id,venta_id,metodo,monto,referencia,recibido_por,created_at").order("created_at",{ascending:false}).limit(1000)),
     runQuery(db.from("bd_auditoria").select("id,usuario_id,accion,entidad,entidad_id,detalle,created_at").order("created_at",{ascending:false}).limit(500)),
     runQuery(db.from("bd_sucursales").select("id,codigo,nombre,activa").eq("activa",true).order("nombre")),
-    runQuery(db.from("bd_perfiles").select("id,nombre,email"))
+    runQuery(db.from("bd_perfiles").select("id,nombre,email")),
+    runQuery(db.from("bd_cuenta_detalles").select("id,cuenta_id,articulo_id,nombre_articulo,cantidad,precio_unitario,notas,usuario_id,created_at").order("created_at",{ascending:true}).limit(2000))
   ]);
   state.employees=results[0];
   state.categories=results[1];
+  state.articles=results[2].filter(item=>item.disponible);
+  state.accountDetails=results[15];
   state.inventory=results[2].map(item=>{
     const stocks=results[3].filter(x=>x.articulo_id===item.id);
     const stock=stocks.reduce((sum,x)=>sum+Number(x.cantidad||0),0);
@@ -108,10 +111,33 @@ function renderHistory(){
 function renderTables(){
   const q=$("tableSearch").value.toLowerCase();
   const open=state.tables.filter(t=>t.estado==="abierta");
-  $("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer+" "+t.employeeName).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer)+'</td><td>'+safe(t.employeeName)+'</td><td>'+safe(stamp(t.opened))+'</td><td>'+money(t.total)+'</td><td><span class="data-status">Abierta</span></td><td><button class="small-action" data-table-add="'+safe(t.id)+'">+ Importe</button> <button class="small-action" data-table-close="'+safe(t.id)+'">Cobrar / cerrar</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';
+  $("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer+" "+t.employeeName).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer)+'</td><td>'+safe(t.employeeName)+'</td><td>'+safe(stamp(t.opened))+'</td><td>'+money(t.total)+'</td><td><span class="data-status">Abierta</span></td><td><button class="small-action" data-account-open="'+safe(t.id)+'">Ver cuenta / consumo</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';
+  $("mesaRows").innerHTML=state.mesas.map(m=>'<tr><td>'+safe(m.nombre)+'</td><td>'+safe(m.codigo)+'</td><td>'+(m.capacidad||"—")+'</td><td><span class="data-status '+(m.activa?"done":"cancelled")+'">'+(m.activa?"Activa":"Inactiva")+'</span></td><td>'+(m.estado==="ocupada"?"En servicio":m.estado==="reservada"?"Reservada":"Disponible")+'</td><td>'+(m.estado==="ocupada"?"Cuenta abierta":'<button class="small-action" data-mesa-toggle="'+safe(m.id)+'">'+(m.activa?"Desactivar":"Activar")+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6">Aún no hay mesas registradas.</td></tr>';
   $("tableOpenCount").textContent=open.length;
   $("tableOpenTotal").textContent=money(open.reduce((sum,t)=>sum+Number(t.total||0),0));
+  renderAccountWorkspace();
 }
+function renderAccountWorkspace(){
+  const panel=$("accountWorkspace");
+  const account=state.tables.find(t=>t.id===state.selectedAccountId&&t.estado==="abierta");
+  if(!account){panel.hidden=true;state.selectedAccountId=null;return;}
+  panel.hidden=false;
+  $("accountTitle").textContent=account.table+" · "+account.customer;
+  $("accountMeta").textContent="Responsable: "+account.employeeName+" · Apertura: "+stamp(account.opened);
+  const details=state.accountDetails.filter(d=>d.cuenta_id===account.id);
+  $("accountDetailRows").innerHTML=details.map(d=>'<tr><td>'+safe(d.nombre_articulo)+'</td><td>'+Number(d.cantidad).toLocaleString("es-MX")+'</td><td>'+money(d.precio_unitario)+'</td><td>'+money(Number(d.cantidad)*Number(d.precio_unitario))+'</td><td>'+safe(d.notas||"—")+'</td></tr>').join("")||'<tr><td colspan="5">Todavía no hay artículos agregados.</td></tr>';
+  const total=details.reduce((sum,d)=>sum+Number(d.cantidad)*Number(d.precio_unitario),0);
+  $("accountDetailTotal").textContent=money(total);
+  $("accountArticle").innerHTML='<option value="">Seleccionar artículo del menú</option>'+state.articles.map(a=>'<option value="'+safe(a.id)+'">'+safe(a.nombre)+' · '+money(a.precio)+'</option>').join("");
+  const open=state.cashSessions.filter(c=>c.estado==="abierta");
+  $("accountCashSession").innerHTML='<option value="">Seleccionar caja abierta</option>'+open.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.cashboxName)+' · '+safe(c.employeeName)+'</option>').join("");
+  $("accountWarehouse").innerHTML='<option value="">Sin almacén</option>'+state.warehouses.map(w=>'<option value="'+safe(w.id)+'">'+safe(w.nombre)+'</option>').join("");
+  const tracks=details.some(d=>state.articles.find(a=>a.id===d.articulo_id)?.controla_inventario);
+  $("accountWarehouse").required=tracks;
+  $("accountPaymentHint").textContent=details.length?"El cobro crea la venta, registra el pago y descuenta inventario cuando el artículo lo controla.":"Agrega al menos un artículo antes de cobrar esta cuenta.";
+  $("accountPayButton").disabled=!details.length||!open.length;
+}
+function openAccountWorkspace(id){state.selectedAccountId=id;renderAccountWorkspace();$("accountWorkspace").scrollIntoView({behavior:"smooth",block:"start"});}
 function renderInventory(){
   const q=$("inventorySearch").value.toLowerCase();
   $("inventoryRows").innerHTML=state.inventory.filter(i=>(i.nombre+" "+(state.categories.find(c=>c.id===i.categoria_id)?.nombre||"")).toLowerCase().includes(q)).map(i=>{
@@ -267,42 +293,66 @@ function bindEvents(){
       const branchId=selectedBranch();
       let mesa=state.mesas.find(m=>m.codigo===code);
       if(!mesa){
-        const {data,error}=await db.from("bd_mesas").insert({sucursal_id:branchId,codigo:code,nombre:label,estado:"disponible",activa:true}).select("id,codigo,nombre,estado,activa").single();
+        const capacity=v.capacity?Number(v.capacity):null;
+        if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1))throw new Error("La capacidad debe ser un número entero mayor que cero.");
+        const {data,error}=await db.from("bd_mesas").insert({sucursal_id:branchId,codigo:code,nombre:label,capacidad:capacity,estado:"disponible",activa:true}).select("id,codigo,nombre,estado,activa,capacidad,sucursal_id").single();
         if(error)throw error;
         mesa=data;
-      }else if(mesa.estado!=="disponible")throw new Error("Esa mesa ya está ocupada o reservada.");
-      const total=Number(v.total||0);
-      if(!Number.isFinite(total)||total<0)throw new Error("Importe inicial no válido.");
-      const id=await rpc("bd_abrir_cuenta_panel",{p_mesa_id:mesa.id,p_nombre:(v.customer.trim()||label),p_total:total,p_responsable_empleado_id:v.employee||null});
+      }else if(!mesa.activa)throw new Error("Esta mesa está inactiva. Actívala antes de abrir una cuenta.");
+      else if(mesa.estado!=="disponible")throw new Error("Esa mesa ya está ocupada o reservada.");
+      const id=await rpc("bd_abrir_cuenta_panel",{p_mesa_id:mesa.id,p_nombre:(v.customer.trim()||label),p_total:0,p_responsable_empleado_id:v.employee||null});
       e.currentTarget.reset();await refresh();show("tables");
     }catch(error){fail(error)}
   });
   $("tableRows").addEventListener("click",async e=>{
-    const add=e.target.closest("[data-table-add]"),close=e.target.closest("[data-table-close]");
-    if(!add&&!close)return;
+    const open=e.target.closest("[data-account-open]");
+    if(open){openAccountWorkspace(open.dataset.accountOpen);return;}
+  });
+  $("mesaRows").addEventListener("click",async e=>{
+    const button=e.target.closest("[data-mesa-toggle]");if(!button)return;
+    const mesa=state.mesas.find(m=>m.id===button.dataset.mesaToggle);if(!mesa)return;
     try{
-
-      const id=(add||close).dataset.tableAdd||(add||close).dataset.tableClose;
-      const account=state.tables.find(x=>x.id===id);
-      if(!account)throw new Error("No se encontró la cuenta.");
-      if(add){
-        const amount=Number(prompt("Importe que deseas agregar:", "0"));
-        if(!Number.isFinite(amount)||amount<=0)return;
-        await rpc("bd_agregar_importe_cuenta_panel",{p_cuenta_id:id,p_importe:amount});
-      }else{
-        const open=state.cashSessions.filter(c=>c.estado==="abierta");
-        const method=prompt("Forma de pago: efectivo, tarjeta o transferencia","efectivo");
-        if(!method)return;
-        const payment=method.trim().toLowerCase();
-        if(!["efectivo","tarjeta","transferencia"].includes(payment))throw new Error("Forma de pago no válida.");
-        const session=open[0];
-        if(!session)throw new Error("No hay caja abierta. Abre caja antes de cobrar la cuenta.");
-        await rpc("bd_cobrar_cuenta_simple",{p_cuenta_id:id,p_metodo:payment,p_sesion_caja_id:session.id});
-      }
+      if(mesa.estado==="ocupada")throw new Error("No puedes desactivar una mesa con una cuenta abierta.");
+      const {error}=await db.from("bd_mesas").update({activa:!mesa.activa,estado:mesa.activa?"inactiva":"disponible"}).eq("id",mesa.id);
+      if(error)throw error;
       await refresh();
     }catch(error){fail(error)}
   });
-  $("inventorySearch").addEventListener("input",renderInventory);
+  $("closeAccountWorkspace").addEventListener("click",()=>{state.selectedAccountId=null;renderAccountWorkspace();});
+  $("accountItemForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      const account=state.tables.find(t=>t.id===state.selectedAccountId&&t.estado==="abierta");
+      if(!account)throw new Error("Selecciona una cuenta abierta.");
+      const article=state.articles.find(a=>a.id===v.article&&a.disponible);
+      if(!article)throw new Error("Selecciona un artículo disponible.");
+      const quantity=Number(v.quantity);
+      if(!Number.isFinite(quantity)||quantity<=0)throw new Error("La cantidad debe ser mayor que cero.");
+      await rpc("bd_agregar_articulo_cuenta",{p_cuenta_id:account.id,p_articulo_id:article.id,p_cantidad:quantity,p_notas:v.notes.trim()||null});
+      e.currentTarget.reset();await refresh();state.selectedAccountId=account.id;renderAccountWorkspace();
+    }catch(error){fail(error)}
+  });
+  $("accountPaymentForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      const account=state.tables.find(t=>t.id===state.selectedAccountId&&t.estado==="abierta");
+      if(!account)throw new Error("Selecciona una cuenta abierta.");
+      const details=state.accountDetails.filter(d=>d.cuenta_id===account.id);
+      if(!details.length)throw new Error("Agrega al menos un artículo antes de cobrar.");
+      const total=details.reduce((sum,d)=>sum+Number(d.cantidad)*Number(d.precio_unitario),0);
+      if(total<=0)throw new Error("El total debe ser mayor que cero.");
+      const session=selectedOpenCashSession(v.cashSession);
+      const tracks=details.some(d=>state.articles.find(a=>a.id===d.articulo_id)?.controla_inventario);
+      const warehouse=tracks?state.warehouses.find(w=>w.id===v.warehouse):null;
+      if(tracks&&!warehouse)throw new Error("Selecciona el almacén para descontar existencias.");
+      const method=v.method;
+      if(!["efectivo","tarjeta","transferencia","otro"].includes(method))throw new Error("Forma de pago no válida.");
+      await rpc("bd_cobrar_cuenta",{p_cuenta_id:account.id,p_pagos:[{metodo:method,monto:Number(total.toFixed(2)),referencia:v.reference.trim()||null}],p_almacen_id:warehouse?.id||null,p_sesion_caja_id:session.id,p_descuento:0,p_impuestos:0});
+      state.selectedAccountId=null;e.currentTarget.reset();await refresh();
+      notify("Cuenta cobrada correctamente. La venta, el pago y el inventario quedaron registrados.");
+    }catch(error){fail(error)}
+  });
+$("inventorySearch").addEventListener("input",renderInventory);
   $("inventoryItemForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
