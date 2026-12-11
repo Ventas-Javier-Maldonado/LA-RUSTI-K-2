@@ -10,9 +10,10 @@ fs.mkdirSync(assets, { recursive: true });
 
 for (const file of [
   "index.html",
+  "menu-publico.js",
   "manifest.webmanifest",
   "sw.js"
-]) {
+])
   const source = path.join(root, file);
   if (!fs.existsSync(source)) {
     throw new Error("Falta un archivo web requerido para Android: " + file);
