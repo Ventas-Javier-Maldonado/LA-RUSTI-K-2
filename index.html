@@ -3671,7 +3671,8 @@ if(
    INICIO
 ========================================================= */
 
-// Render inicial del menú independiente de servicios externos.
+// Sincroniza el catálogo administrado antes de dibujar el menú público.
+syncLocalCatalog();
 renderFood();
 updateCart();
 
