@@ -93,66 +93,526 @@
 <tr><td>10/12/2026 20:42</td><td>Venta</td><td>Folio #RK-012 · Mesa 4</td><td>Encargado</td><td>Principal</td><td>+$680.00</td></tr><tr><td>10/12/2026 20:20</td><td>Gasto</td><td>Gas LP</td><td>Encargado</td><td>Principal</td><td>-$480.00</td></tr><tr><td>10/12/2026 19:58</td><td>Venta</td><td>Folio #RK-010 · Domicilio</td><td>Mostrador</td><td>Principal</td><td>+$310.00</td></tr><tr><td>10/12/2026 18:40</td><td>Compra</td><td>CP-024 · Carne y pollo</td><td>Propietario</td><td>Principal</td><td>-$1,450.00</td></tr><tr><td>10/12/2026 15:30</td><td>Movimiento de caja</td><td>Fondo inicial</td><td>Mostrador</td><td>Mostrador</td><td>+$500.00</td></tr><tr><td>09/12/2026 22:10</td><td>Corte</td><td>Cierre de caja principal</td><td>Encargado</td><td>Principal</td><td>$3,820.00</td></tr>
 </tbody></table></div></div>
 </section>
-<p class="notice">MODO DE PRUEBA LOCAL: los registros nuevos se guardan únicamente en este navegador. No son operaciones reales ni se sincronizan. La conexión y reglas de Supabase se harán después.</p><p class="notice">MODO DE DISEÑO: todos los datos, importes y registros de esta pantalla son ejemplos. Los botones muestran la estructura de las acciones; no guardan, cobran, abren cajas ni modifican información real. La conexión y las reglas de Supabase se harán después de terminar las pantallas.</p>
+<p class="notice">MODO DE PRUEBA LOCAL: los registros nuevos se guardan únicamente en este navegador. No son operaciones reales ni se sincronizan. La conexión segura se configurará después de terminar las pantallas.</p><p class="notice">MODO DE DISEÑO: todos los datos, importes y registros de esta pantalla son ejemplos. Los botones muestran la estructura de las acciones; no guardan, cobran, abren cajas ni modifican información real. La conexión segura se configurará después de terminar las pantallas.</p>
 </div>
 </main>
 </div>
 <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Nuevo movimiento</h2><p id="modalDescription">Completa los datos para agregar un registro de prueba.</p><form id="actionForm"><div id="formFields"></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancelar</button><button type="submit" class="btn primary">Guardar en este dispositivo</button></div></form></div></div>
 <script>
-(function(){
-"use strict";
-const KEY="rustik2_caja_demo_v2";
-const titles={resumen:"Resumen de caja",ventas:"Ventas",multicaja:"Multi Caja",compras:"Compras",gastos:"Gastos",reportes:"Reportes",historial:"Historial"};
-const $=id=>document.getElementById(id);
-const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
-const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const today=()=>new Date().toISOString().slice(0,10);
-let data;
-try{data=JSON.parse(localStorage.getItem(KEY))||null}catch{data=null}
-if(!data)data={cashboxes:[{id:1,name:"Caja principal",balance:3250,opening:1000,open:true,responsible:"Encargado de turno"},{id:2,name:"Caja mostrador",balance:1480,opening:500,open:true,responsible:"Personal de mostrador"}],sales:[],purchases:[],expenses:[],movements:[],cuts:[],nextId:30};
-const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
-const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString("es-MX");
-function show(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("title").textContent=titles[id]||"Caja";window.scrollTo({top:0,behavior:"smooth"});if(id==="historial")renderHistory();if(id==="multicaja")renderCashboxes();}
-$("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)show(b.dataset.page)});
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
-const backdrop=$("modalBackdrop"),fields=$("formFields"),form=$("actionForm");let currentAction="";
-function field(name,label,type="text",opts=[]){return '<div class="field"><label>'+label+'</label>'+(type==="select"?'<select name="'+name+'" required>'+opts.map(x=>'<option>'+esc(x)+'</option>').join("")+'</select>':type==="textarea"?'<textarea name="'+name+'"></textarea>':'<input name="'+name+'" type="'+type+'" '+(type==="number"?'min="0.01" step="0.01" required':'')+' '+(type==="date"?'value="'+today()+'"':'')+' required>')+'</div>'}
-function openModal(action,extra={}){
-currentAction=action;let html="",title="",desc="";const boxes=data.cashboxes.map(x=>x.name);
-if(action==="sale"){title="Registrar venta de prueba";desc="Agrega una venta local y descuenta el importe de la caja seleccionada.";html='<div class="modal-grid">'+field("origin","Origen / mesa")+field("amount","Total (MXN)","number")+field("method","Forma de pago","select",["Efectivo","Tarjeta","Transferencia"])+field("cashbox","Caja","select",boxes)+'</div>'}
-if(action==="expense"){title="Registrar gasto";desc="El importe se registra como salida de la caja elegida.";html='<div class="modal-grid">'+field("concept","Concepto")+field("amount","Importe (MXN)","number")+field("category","Categoría","select",["Operación","Servicios","Transporte","Mantenimiento","Otro"])+field("cashbox","Caja","select",boxes)+'</div>'+field("notes","Observaciones","textarea")}
-if(action==="purchase"){title="Registrar compra";desc="Captura proveedor, concepto y pago de la compra.";html='<div class="modal-grid">'+field("provider","Proveedor")+field("concept","Concepto")+field("amount","Total (MXN)","number")+field("method","Forma de pago","select",["Efectivo","Tarjeta","Transferencia","Pendiente"])+field("cashbox","Caja","select",boxes)+'</div>'+field("notes","Observaciones","textarea")}
-if(action==="cash"){title="Crear caja";desc="Agrega un punto de cobro a esta demostración local.";html=field("name","Nombre de la caja")+field("responsible","Responsable")}
-if(action==="movement"){title="Entrada o retiro";desc="Registra un ajuste de efectivo en una caja abierta.";html='<div class="modal-grid">'+field("cashbox","Caja","select",boxes)+field("kind","Tipo","select",["Entrada","Retiro"])+field("amount","Importe (MXN)","number")+'</div>'+field("concept","Motivo")}
-if(action==="cut"){title="Corte de caja";desc="Cierra la sesión seleccionada y registra el saldo contado.";html=field("cashbox","Caja","select",boxes)+field("counted","Efectivo contado (MXN)","number")+field("notes","Observaciones","textarea")}
-$("modalTitle").textContent=title;$("modalDescription").textContent=desc;fields.innerHTML=html;backdrop.classList.add("open");const first=fields.querySelector("input,select");if(first)first.focus();
-}
-function closeModal(){backdrop.classList.remove("open");form.reset()}
-$("cancelModal").addEventListener("click",closeModal);backdrop.addEventListener("click",e=>{if(e.target===backdrop)closeModal()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
-document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>openModal(b.dataset.action)));
-$("newCash").addEventListener("click",()=>openModal("cash"));
-function log(type,description,amount,cashbox){data.movements.unshift({id:++data.nextId,date:new Date().toISOString(),type,description,amount:Number(amount)||0,cashbox,responsible:"Usuario de prueba"})}
-function row(tableId,cells){const tr=document.createElement("tr");tr.innerHTML=cells.map(x=>"<td>"+esc(x)+"</td>").join("");$(tableId).querySelector("tbody").prepend(tr)}
-form.addEventListener("submit",e=>{
-e.preventDefault();const v=Object.fromEntries(new FormData(form).entries()),amount=Number(v.amount||v.counted||0);const box=data.cashboxes.find(x=>x.name===v.cashbox);
-if(["sale","expense","purchase","movement"].includes(currentAction)&&!box){alert("Primero crea una caja.");return}
-if(currentAction==="sale"){const rec={id:++data.nextId,folio:"RK-"+String(data.nextId).padStart(3,"0"),date:new Date().toISOString(),origin:v.origin,method:v.method,amount,status:"Pagada",cashbox:v.cashbox};data.sales.unshift(rec);if(v.method==="Efectivo")box.balance+=amount;log("Venta",rec.folio+" · "+v.origin,amount,v.cashbox);row("salesTable",[rec.folio,fmtDate(today())+" · "+new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}),v.origin,v.cashbox,v.method,"Pagada",money(amount)]);show("ventas")}
-if(currentAction==="expense"){box.balance-=amount;const rec={id:++data.nextId,date:today(),concept:v.concept,category:v.category,amount,cashbox:v.cashbox};data.expenses.unshift(rec);log("Gasto",v.concept,-amount,v.cashbox);row("expensesTable",[fmtDate(today()),v.concept,v.category,v.cashbox,"Usuario de prueba",money(amount)]);row("historyTable",[fmtDate(today()),"Gasto",v.concept,"Usuario de prueba",v.cashbox,"-"+money(amount)]);show("gastos")}
-if(currentAction==="purchase"){if(v.method==="Efectivo")box.balance-=amount;const rec={id:++data.nextId,date:today(),provider:v.provider,concept:v.concept,amount,method:v.method,cashbox:v.cashbox};data.purchases.unshift(rec);log("Compra",v.provider+" · "+v.concept,-amount,v.cashbox);row("purchasesTable",["CP-"+String(rec.id).padStart(3,"0"),fmtDate(today()),v.provider,v.concept,v.method,money(amount),"Registrada"]);row("historyTable",[fmtDate(today()),"Compra",v.provider+" · "+v.concept,"Usuario de prueba",v.cashbox,"-"+money(amount)]);show("compras")}
-if(currentAction==="cash"){data.cashboxes.push({id:++data.nextId,name:v.name,balance:0,opening:0,open:false,responsible:v.responsible});renderCashboxes();show("multicaja")}
-if(currentAction==="movement"){const signed=v.kind==="Entrada"?amount:-amount;box.balance+=signed;log("Movimiento de caja",v.kind+" · "+v.concept,signed,v.cashbox);row("historyTable",[fmtDate(today()),"Movimiento de caja",v.kind+" · "+v.concept,"Usuario de prueba",v.cashbox,(signed>=0?"+":"")+money(signed)]);renderCashboxes();show("historial")}
-if(currentAction==="cut"){const target=data.cashboxes.find(x=>x.name===v.cashbox);if(!target.open){alert("Esta caja ya está cerrada.");return}data.cuts.unshift({id:++data.nextId,date:new Date().toISOString(),cashbox:v.cashbox,expected:target.balance,counted:Number(v.counted),notes:v.notes});log("Corte","Corte de "+v.cashbox,Number(v.counted),v.cashbox);target.open=false;row("historyTable",[fmtDate(today()),"Corte","Cierre de "+v.cashbox,"Usuario de prueba",v.cashbox,money(v.counted)]);renderCashboxes();show("historial")}
-save();closeModal();renderSummary();
-});
-function renderCashboxes(){const tiles=document.querySelector("#multicaja .tiles");tiles.innerHTML=data.cashboxes.map(b=>'<article class="tile"><span class="status '+(b.open?"":"closed")+'">'+(b.open?"ABIERTA":"CERRADA")+' · LOCAL</span><h3>'+esc(b.name)+'</h3><p>Responsable: '+esc(b.responsible)+'<br>Fondo inicial: '+money(b.opening)+'</p><span class="amount">'+money(b.balance)+'</span><div class="actions"><button class="btn" data-box-action="movement" data-box="'+esc(b.name)+'" '+(!b.open?"disabled":"") +'>Entrada / retiro</button><button class="btn primary" data-box-action="cut" data-box="'+esc(b.name)+'" '+(!b.open?"disabled":"") +'>Realizar corte</button></div></article>').join("");tiles.querySelectorAll("[data-box-action]").forEach(b=>b.addEventListener("click",()=>openModal(b.dataset.boxAction,{box:b.dataset.box})))}
-function renderHistory(){const body=$("historyTable").querySelector("tbody");const saved=data.movements.map(m=>'<tr><td>'+esc(new Date(m.date).toLocaleString("es-MX"))+'</td><td>'+esc(m.type)+'</td><td>'+esc(m.description)+'</td><td>'+esc(m.responsible)+'</td><td>'+esc(m.cashbox)+'</td><td>'+(m.amount>=0?"+":"")+money(m.amount)+'</td></tr>').join("");body.querySelectorAll("tr[data-local]").forEach(x=>x.remove());body.insertAdjacentHTML("afterbegin",saved.replace(/<tr>/g,'<tr data-local="1">'))}
-function renderSummary(){const stats=document.querySelectorAll("#resumen .stat strong");const sales=data.sales.reduce((a,x)=>a+Number(x.amount),8450),expenses=data.expenses.reduce((a,x)=>a+Number(x.amount),1280),purchases=data.purchases.reduce((a,x)=>a+Number(x.amount),2100);if(stats.length===4){stats[0].textContent=money(sales);stats[1].textContent=money(expenses);stats[2].textContent=money(purchases);stats[3].textContent=money(sales-expenses-purchases)}}
-function applyFilters(inputId,tableId,selectId,dateId){const input=$(inputId),table=$(tableId),select=selectId?$(selectId):null,date=dateId?$(dateId):null;const apply=()=>{const q=input.value.toLowerCase(),v=select?select.value.toLowerCase():"",d=date?date.value:"";table.querySelectorAll("tbody tr").forEach(r=>{const t=r.innerText.toLowerCase();r.hidden=!(t.includes(q)&&(!v||t.includes(v))&&(!d||r.innerText.includes(fmtDate(d))||r.innerText.includes(d.split("-").reverse().join("/"))))})};input.addEventListener("input",apply);if(select)select.addEventListener("change",apply);if(date)date.addEventListener("change",apply)}
-applyFilters("saleSearch","salesTable","saleMethod");applyFilters("historySearch","historyTable","historyType","historyDate");
-$("clearFilters").addEventListener("click",()=>{["historySearch","historyType","historyDate"].forEach(id=>$(id).value="");$("historyTable").querySelectorAll("tbody tr").forEach(r=>r.hidden=false)});
-$("exportReport").addEventListener("click",()=>{const rows=[["Tipo","Fecha","Descripción","Caja","Importe"],...data.movements.map(m=>[m.type,m.date,m.description,m.cashbox,m.amount])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="rustik-caja-"+today()+".csv";a.click();URL.revokeObjectURL(url)});
-renderCashboxes();renderHistory();renderSummary();save();
+(function () {
+  "use strict";
+
+  const KEY = "rustik2_caja_demo_v3";
+  const $ = id => document.getElementById(id);
+  const money = value => Number(value || 0).toLocaleString("es-MX", {
+    style: "currency",
+    currency: "MXN"
+  });
+  const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+  const localDate = () => {
+    const date = new Date();
+    const offset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+  };
+  const dateText = value => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("es-MX");
+  };
+  const titles = {
+    resumen: "Resumen de caja",
+    ventas: "Ventas",
+    multicaja: "Multi Caja",
+    compras: "Compras",
+    gastos: "Gastos",
+    reportes: "Reportes",
+    historial: "Historial"
+  };
+
+  let data;
+  try {
+    data = JSON.parse(localStorage.getItem(KEY) || "null");
+  } catch (error) {
+    data = null;
+  }
+
+  if (!data || !Array.isArray(data.cashboxes)) {
+    data = {
+      cashboxes: [
+        { id: 1, name: "Caja principal", balance: 3250, opening: 1000, open: true, responsible: "Encargado de turno" },
+        { id: 2, name: "Caja mostrador", balance: 1480, opening: 500, open: true, responsible: "Personal de mostrador" }
+      ],
+      sales: [],
+      purchases: [],
+      expenses: [],
+      movements: [],
+      cuts: [],
+      nextId: 30
+    };
+  }
+
+  data.sales = Array.isArray(data.sales) ? data.sales : [];
+  data.purchases = Array.isArray(data.purchases) ? data.purchases : [];
+  data.expenses = Array.isArray(data.expenses) ? data.expenses : [];
+  data.movements = Array.isArray(data.movements) ? data.movements : [];
+  data.cuts = Array.isArray(data.cuts) ? data.cuts : [];
+  data.nextId = Number(data.nextId || 30);
+
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+  const baseRows = {};
+  ["salesTable", "purchasesTable", "expensesTable", "historyTable"].forEach(id => {
+    const body = $(id).querySelector("tbody");
+    baseRows[id] = body.innerHTML;
+  });
+
+  function show(id) {
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.toggle("active", page.id === id);
+    });
+    document.querySelectorAll("#nav button").forEach(button => {
+      button.classList.toggle("active", button.dataset.page === id);
+    });
+    $("title").textContent = titles[id] || "Caja";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (id === "multicaja") renderCashboxes();
+    if (id === "historial") renderHistory();
+  }
+
+  $("nav").addEventListener("click", event => {
+    const button = event.target.closest("button[data-page]");
+    if (button) show(button.dataset.page);
+  });
+
+  document.querySelectorAll("[data-go]").forEach(button => {
+    button.addEventListener("click", () => show(button.dataset.go));
+  });
+
+  const backdrop = $("modalBackdrop");
+  const fields = $("formFields");
+  const form = $("actionForm");
+  let currentAction = "";
+  let selectedBox = "";
+
+  function field(name, label, type, options, required) {
+    const isRequired = required === false ? "" : " required";
+    let control = "";
+    if (type === "select") {
+      control = '<select name="' + name + '"' + isRequired + '>' +
+        options.map(option => '<option value="' + escapeHTML(option) + '">' + escapeHTML(option) + "</option>").join("") +
+        "</select>";
+    } else if (type === "textarea") {
+      control = '<textarea name="' + name + '"></textarea>';
+    } else {
+      control = '<input name="' + name + '" type="' + (type || "text") + '"' +
+        (type === "number" ? ' min="0" step="0.01"' + isRequired : "") +
+        (type === "date" ? ' value="' + localDate() + '"' : "") +
+        (type !== "number" && type !== "date" ? isRequired : "") + ">";
+    }
+    return '<div class="field"><label>' + label + "</label>" + control + "</div>";
+  }
+
+  function openModal(action, options) {
+    options = options || {};
+    currentAction = action;
+    selectedBox = options.box || "";
+    let content = "";
+    let title = "";
+    let description = "";
+    const allBoxes = data.cashboxes.map(box => box.name);
+    const openBoxes = data.cashboxes.filter(box => box.open).map(box => box.name);
+
+    if (["sale", "expense", "purchase", "movement", "cut"].includes(action) && !openBoxes.length) {
+      alert("No hay cajas abiertas. Abre una caja antes de registrar operaciones.");
+      return;
+    }
+
+    if (action === "sale") {
+      title = "Registrar venta de prueba";
+      description = "La venta se guarda en este navegador. Solo los pagos en efectivo aumentan el efectivo de la caja.";
+      content = '<div class="modal-grid">' +
+        field("origin", "Origen / mesa", "text") +
+        field("amount", "Total (MXN)", "number") +
+        field("method", "Forma de pago", "select", ["Efectivo", "Tarjeta", "Transferencia"]) +
+        field("cashbox", "Caja abierta", "select", openBoxes) +
+        "</div>";
+    } else if (action === "expense") {
+      title = "Registrar gasto";
+      description = "El importe se descuenta del efectivo de la caja seleccionada.";
+      content = '<div class="modal-grid">' +
+        field("concept", "Concepto", "text") +
+        field("amount", "Importe (MXN)", "number") +
+        field("category", "Categoría", "select", ["Operación", "Servicios", "Transporte", "Mantenimiento", "Otro"]) +
+        field("cashbox", "Caja abierta", "select", openBoxes) +
+        "</div>" + field("notes", "Observaciones", "textarea", [], false);
+    } else if (action === "purchase") {
+      title = "Registrar compra";
+      description = "Solo una compra pagada en efectivo afecta el saldo de la caja.";
+      content = '<div class="modal-grid">' +
+        field("provider", "Proveedor", "text") +
+        field("concept", "Concepto", "text") +
+        field("amount", "Total (MXN)", "number") +
+        field("method", "Forma de pago", "select", ["Efectivo", "Tarjeta", "Transferencia", "Pendiente"]) +
+        field("cashbox", "Caja abierta", "select", openBoxes) +
+        "</div>" + field("notes", "Observaciones", "textarea", [], false);
+    } else if (action === "cash") {
+      title = "Crear y abrir caja";
+      description = "La caja nueva inicia una sesión con el fondo indicado.";
+      content = '<div class="modal-grid">' +
+        field("name", "Nombre de la caja", "text") +
+        field("responsible", "Responsable", "text") +
+        field("opening", "Fondo inicial (MXN)", "number") +
+        "</div>";
+    } else if (action === "open") {
+      title = "Reabrir caja";
+      description = "Inicia una nueva sesión para esta caja cerrada.";
+      content = field("opening", "Nuevo fondo inicial (MXN)", "number") +
+        field("responsible", "Responsable de la sesión", "text");
+    } else if (action === "movement") {
+      title = "Entrada o retiro";
+      description = "Registra un movimiento de efectivo en una caja abierta.";
+      content = '<div class="modal-grid">' +
+        field("cashbox", "Caja abierta", "select", openBoxes) +
+        field("kind", "Tipo", "select", ["Entrada", "Retiro"]) +
+        field("amount", "Importe (MXN)", "number") +
+        "</div>" + field("concept", "Motivo", "text");
+    } else if (action === "cut") {
+      title = "Corte de caja";
+      description = "Compara el efectivo esperado con el efectivo contado y cierra la sesión.";
+      content = field("cashbox", "Caja abierta", "select", openBoxes) +
+        field("counted", "Efectivo contado (MXN)", "number") +
+        field("notes", "Observaciones", "textarea", [], false);
+    }
+
+    $("modalTitle").textContent = title;
+    $("modalDescription").textContent = description;
+    fields.innerHTML = content;
+    if (selectedBox) {
+      const select = fields.querySelector('[name="cashbox"]');
+      if (select) select.value = selectedBox;
+    }
+    backdrop.classList.add("open");
+    const first = fields.querySelector("input, select, textarea");
+    if (first) first.focus();
+  }
+
+  function closeModal() {
+    backdrop.classList.remove("open");
+    form.reset();
+    currentAction = "";
+    selectedBox = "";
+  }
+
+  $("cancelModal").addEventListener("click", closeModal);
+  backdrop.addEventListener("click", event => {
+    if (event.target === backdrop) closeModal();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeModal();
+  });
+
+  document.querySelectorAll("[data-action]").forEach(button => {
+    button.addEventListener("click", () => openModal(button.dataset.action));
+  });
+  $("newCash").addEventListener("click", () => openModal("cash"));
+
+  function log(type, description, amount, cashbox) {
+    data.movements.unshift({
+      id: ++data.nextId,
+      date: new Date().toISOString(),
+      type,
+      description,
+      amount: Number(amount) || 0,
+      cashbox,
+      responsible: "Usuario de prueba"
+    });
+  }
+
+  function findOpenBox(name) {
+    return data.cashboxes.find(box => box.name === name && box.open);
+  }
+
+  function addDynamicRows(tableId, rows) {
+    const body = $(tableId).querySelector("tbody");
+    body.innerHTML = rows.join("") + baseRows[tableId];
+  }
+
+  function renderSales() {
+    const rows = data.sales.map(record =>
+      "<tr><td>" + escapeHTML(record.folio) + "</td>" +
+      "<td>" + escapeHTML(dateText(record.date)) + "</td>" +
+      "<td>" + escapeHTML(record.origin) + "</td>" +
+      "<td>" + escapeHTML(record.cashbox) + "</td>" +
+      "<td>" + escapeHTML(record.method) + "</td>" +
+      "<td>Pagada</td><td>" + money(record.amount) + "</td></tr>"
+    );
+    addDynamicRows("salesTable", rows);
+  }
+
+  function renderPurchases() {
+    const rows = data.purchases.map(record =>
+      "<tr><td>CP-" + String(record.id).padStart(3, "0") + "</td>" +
+      "<td>" + escapeHTML(record.date) + "</td>" +
+      "<td>" + escapeHTML(record.provider) + "</td>" +
+      "<td>" + escapeHTML(record.concept) + "</td>" +
+      "<td>" + escapeHTML(record.method) + "</td>" +
+      "<td>" + money(record.amount) + "</td>" +
+      "<td>" + (record.method === "Pendiente" ? "Por pagar" : "Registrada") + "</td></tr>"
+    );
+    addDynamicRows("purchasesTable", rows);
+  }
+
+  function renderExpenses() {
+    const rows = data.expenses.map(record =>
+      "<tr><td>" + escapeHTML(record.date) + "</td>" +
+      "<td>" + escapeHTML(record.concept) + "</td>" +
+      "<td>" + escapeHTML(record.category) + "</td>" +
+      "<td>" + escapeHTML(record.cashbox) + "</td>" +
+      "<td>Usuario de prueba</td><td>" + money(record.amount) + "</td></tr>"
+    );
+    addDynamicRows("expensesTable", rows);
+  }
+
+  function renderHistory() {
+    const rows = data.movements.map(record =>
+      "<tr><td>" + escapeHTML(dateText(record.date)) + "</td>" +
+      "<td>" + escapeHTML(record.type) + "</td>" +
+      "<td>" + escapeHTML(record.description) + "</td>" +
+      "<td>" + escapeHTML(record.responsible) + "</td>" +
+      "<td>" + escapeHTML(record.cashbox) + "</td>" +
+      "<td>" + (record.amount >= 0 ? "+" : "") + money(record.amount) + "</td></tr>"
+    );
+    addDynamicRows("historyTable", rows);
+  }
+
+  function renderCashboxes() {
+    const tiles = document.querySelector("#multicaja .tiles");
+    tiles.innerHTML = data.cashboxes.map(box => {
+      const actionButton = box.open
+        ? '<button class="btn" data-box-action="movement" data-box="' + escapeHTML(box.name) + '">Entrada / retiro</button>' +
+          '<button class="btn primary" data-box-action="cut" data-box="' + escapeHTML(box.name) + '">Realizar corte</button>'
+        : '<button class="btn primary" data-box-action="open" data-box="' + escapeHTML(box.name) + '">Reabrir caja</button>';
+      return '<article class="tile">' +
+        '<span class="status ' + (box.open ? "" : "closed") + '">' + (box.open ? "ABIERTA" : "CERRADA") + ' · LOCAL</span>' +
+        "<h3>" + escapeHTML(box.name) + "</h3>" +
+        "<p>Responsable: " + escapeHTML(box.responsible || "Sin asignar") +
+        "<br>Fondo inicial: " + money(box.opening) + "</p>" +
+        '<span class="amount">' + money(box.balance) + "</span>" +
+        '<div class="actions">' + actionButton + "</div></article>";
+    }).join("");
+
+    tiles.querySelectorAll("[data-box-action]").forEach(button => {
+      button.addEventListener("click", () => openModal(button.dataset.boxAction, {
+        box: button.dataset.box
+      }));
+    });
+
+    const openCount = data.cashboxes.filter(box => box.open).length;
+    const cashTotal = data.cashboxes.filter(box => box.open).reduce((sum, box) => sum + Number(box.balance || 0), 0);
+    const stats = document.querySelectorAll("#multicaja .stats .stat strong");
+    if (stats.length === 4) {
+      stats[0].textContent = data.cashboxes.length;
+      stats[1].textContent = openCount;
+      stats[2].textContent = money(cashTotal);
+      stats[3].textContent = openCount;
+    }
+  }
+
+  function renderSummary() {
+    const stats = document.querySelectorAll("#resumen .stat strong");
+    const sales = data.sales.reduce((sum, record) => sum + Number(record.amount || 0), 8450);
+    const expenses = data.expenses.reduce((sum, record) => sum + Number(record.amount || 0), 1280);
+    const purchases = data.purchases.reduce((sum, record) => sum + Number(record.amount || 0), 2100);
+    if (stats.length === 4) {
+      stats[0].textContent = money(sales);
+      stats[1].textContent = money(expenses);
+      stats[2].textContent = money(purchases);
+      stats[3].textContent = money(sales - expenses - purchases);
+    }
+  }
+
+  function applyFilters(inputId, tableId, selectId, dateId) {
+    const input = $(inputId);
+    const table = $(tableId);
+    const select = selectId ? $(selectId) : null;
+    const date = dateId ? $(dateId) : null;
+
+    function apply() {
+      const query = input.value.toLowerCase();
+      const type = select ? select.value.toLowerCase() : "";
+      const dateValue = date ? date.value : "";
+      const dateLabel = dateValue ? dateValue.split("-").reverse().join("/") : "";
+      table.querySelectorAll("tbody tr").forEach(row => {
+        const content = row.innerText.toLowerCase();
+        const matches = content.includes(query) &&
+          (!type || content.includes(type)) &&
+          (!dateValue || content.includes(dateLabel) || content.includes(dateValue));
+        row.hidden = !matches;
+      });
+    }
+
+    input.addEventListener("input", apply);
+    if (select) select.addEventListener("change", apply);
+    if (date) date.addEventListener("change", apply);
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form).entries());
+    const amount = Number(values.amount || values.counted || values.opening || 0);
+    const box = data.cashboxes.find(item => item.name === values.cashbox);
+
+    if (["sale", "expense", "purchase", "movement", "cut"].includes(currentAction) && !findOpenBox(values.cashbox)) {
+      alert("Selecciona una caja que esté abierta.");
+      return;
+    }
+    if (["sale", "expense", "purchase", "movement", "cut", "open", "cash"].includes(currentAction) &&
+        (!Number.isFinite(amount) || amount < 0)) {
+      alert("Captura un importe válido.");
+      return;
+    }
+
+    if (currentAction === "sale") {
+      const record = {
+        id: ++data.nextId,
+        folio: "RK-" + String(data.nextId).padStart(3, "0"),
+        date: new Date().toISOString(),
+        origin: values.origin,
+        method: values.method,
+        amount,
+        cashbox: values.cashbox
+      };
+      data.sales.unshift(record);
+      if (values.method === "Efectivo") box.balance += amount;
+      log("Venta", record.folio + " · " + values.origin, amount, values.cashbox);
+      show("ventas");
+    } else if (currentAction === "expense") {
+      box.balance -= amount;
+      data.expenses.unshift({
+        id: ++data.nextId,
+        date: localDate(),
+        concept: values.concept,
+        category: values.category,
+        amount,
+        cashbox: values.cashbox,
+        notes: values.notes || ""
+      });
+      log("Gasto", values.concept, -amount, values.cashbox);
+      show("gastos");
+    } else if (currentAction === "purchase") {
+      if (values.method === "Efectivo") box.balance -= amount;
+      data.purchases.unshift({
+        id: ++data.nextId,
+        date: localDate(),
+        provider: values.provider,
+        concept: values.concept,
+        amount,
+        method: values.method,
+        cashbox: values.cashbox,
+        notes: values.notes || ""
+      });
+      log("Compra", values.provider + " · " + values.concept, values.method === "Efectivo" ? -amount : 0, values.cashbox);
+      show("compras");
+    } else if (currentAction === "cash") {
+      const name = values.name.trim();
+      if (data.cashboxes.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+        alert("Ya existe una caja con ese nombre.");
+        return;
+      }
+      data.cashboxes.push({
+        id: ++data.nextId,
+        name,
+        balance: amount,
+        opening: amount,
+        open: true,
+        responsible: values.responsible
+      });
+      log("Apertura", "Apertura de " + name, amount, name);
+      show("multicaja");
+    } else if (currentAction === "open") {
+      const target = data.cashboxes.find(item => item.name === selectedBox);
+      if (!target || target.open) {
+        alert("La caja no está disponible para reabrirse.");
+        return;
+      }
+      target.balance = amount;
+      target.opening = amount;
+      target.open = true;
+      target.responsible = values.responsible;
+      log("Apertura", "Nueva sesión de " + target.name, amount, target.name);
+      show("multicaja");
+    } else if (currentAction === "movement") {
+      const signed = values.kind === "Entrada" ? amount : -amount;
+      box.balance += signed;
+      log("Movimiento de caja", values.kind + " · " + values.concept, signed, values.cashbox);
+      show("historial");
+    } else if (currentAction === "cut") {
+      const counted = Number(values.counted);
+      data.cuts.unshift({
+        id: ++data.nextId,
+        date: new Date().toISOString(),
+        cashbox: values.cashbox,
+        expected: box.balance,
+        counted,
+        difference: counted - box.balance,
+        notes: values.notes || ""
+      });
+      log("Corte", "Cierre de " + values.cashbox + " · Diferencia " + money(counted - box.balance), counted, values.cashbox);
+      box.open = false;
+      box.balance = 0;
+      box.opening = 0;
+      show("historial");
+    }
+
+    save();
+    closeModal();
+    renderCashboxes();
+    renderSales();
+    renderPurchases();
+    renderExpenses();
+    renderHistory();
+    renderSummary();
+  });
+
+  $("clearFilters").addEventListener("click", () => {
+    ["historySearch", "historyType", "historyDate"].forEach(id => {
+      $(id).value = "";
+    });
+    $("historyTable").querySelectorAll("tbody tr").forEach(row => {
+      row.hidden = false;
+    });
+  });
+
+  $("exportReport").addEventListener("click", () => {
+    const rows = [["Tipo", "Fecha", "Descripción", "Caja", "Importe"]];
+    data.movements.forEach(record => {
+      rows.push([record.type, record.date, record.description, record.cashbox, record.amount]);
+    });
+    const csv = "\uFEFF" + rows.map(row =>
+      row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
+    ).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "rustik-caja-" + localDate() + ".csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  applyFilters("saleSearch", "salesTable", "saleMethod");
+  applyFilters("historySearch", "historyTable", "historyType", "historyDate");
+
+  renderCashboxes();
+  renderSales();
+  renderPurchases();
+  renderExpenses();
+  renderHistory();
+  renderSummary();
+  save();
 })();
 </script>
 </body>
