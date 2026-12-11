@@ -2770,6 +2770,20 @@ function simpleRow(x){
    ========================================================== */
 
 const CATALOG_KEY = "rustik2_catalogo_demo_v1";
+const DEFAULT_CATALOG = {
+  burgers: burgers.slice(),
+  snacks: snacks.slice(),
+  meats: meats.slice(),
+  extras: extras.slice(),
+  desserts: desserts.slice(),
+  smoothies: smoothies.slice(),
+  frappes: frappes.slice(),
+  malteadas: malteadas.slice(),
+  coffee: coffee.slice(),
+  tes: tes.slice(),
+  sodas: sodas.slice(),
+  specials: specials.slice()
+};
 
 function syncLocalCatalog() {
   let saved = [];
@@ -2797,12 +2811,14 @@ function syncLocalCatalog() {
 
   Object.keys(targets).forEach(function (section) {
     const target = targets[section];
+    const combined = DEFAULT_CATALOG[section].map(function (item) {
+      return Array.isArray(item) ? item.slice() : Object.assign({}, item);
+    });
     const products = saved.filter(function (product) {
       return product.section === section;
     });
-    if (!products.length) return;
-    const mapped = products.map(function (product) {
-      return target.simple
+    products.forEach(function (product) {
+      const item = target.simple
         ? [product.name, Number(product.price || 0), product.description || ""]
         : {
             name: product.name,
@@ -2810,8 +2826,14 @@ function syncLocalCatalog() {
             desc: product.description || "",
             img: product.image || ""
           };
+      const existingIndex = combined.findIndex(function (existing) {
+        const existingName = target.simple ? existing[0] : existing.name;
+        return String(existingName || "").trim().toLowerCase() === String(product.name || "").trim().toLowerCase();
+      });
+      if (existingIndex >= 0) combined[existingIndex] = item;
+      else combined.push(item);
     });
-    target.list.splice(0, target.list.length, ...mapped);
+    target.list.splice(0, target.list.length, ...combined);
   });
 }
 
