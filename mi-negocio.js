@@ -399,8 +399,7 @@ function bindEvents(){
     try{
       requireArea("inventario");
       const warehouse=selectedWarehouse();
-      const {error}=await db.from("bd_existencias").update({minimo:min}).eq("articulo_id",item.id).eq("almacen_id",warehouse);
-      if(error)throw error;
+      await rpc("bd_actualizar_minimo_inventario_panel",{p_articulo_id:item.id,p_almacen_id:warehouse,p_minimo:min});
       await refresh();
     }catch(error){fail(error)}
   });
