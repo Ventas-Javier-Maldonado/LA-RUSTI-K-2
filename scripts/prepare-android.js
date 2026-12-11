@@ -11,12 +11,26 @@ fs.mkdirSync(assets, { recursive: true });
 for (const file of [
   "index.html",
   "admin.html",
-  "barrio-integration.js",
-  "barrio-menu-publico.js",
   "manifest.webmanifest",
   "sw.js"
 ]) {
-  fs.copyFileSync(path.join(root, file), path.join(web, file));
+  const source = path.join(root, file);
+  if (!fs.existsSync(source)) {
+    throw new Error("Falta un archivo web requerido para Android: " + file);
+  }
+  fs.copyFileSync(source, path.join(web, file));
+}
+
+for (const file of [
+  "barrio-integration.js",
+  "barrio-menu-publico.js"
+]) {
+  const source = path.join(root, file);
+  if (fs.existsSync(source)) {
+    fs.copyFileSync(source, path.join(web, file));
+  } else {
+    console.log("Se omite archivo opcional no utilizado: " + file);
+  }
 }
 
 for (const folder of ["images", "music", "assets-productos"]) {
