@@ -126,20 +126,27 @@ function renderFood(){
 }
 async function loadPublicMenu(){
   setNotice("Conectando con el menú de LA RUSTI-K...");
-  const [businessRows,categoryRows,productRows,promoRows]=await Promise.all([
+  // Las promociones son opcionales: un error en ellas nunca debe ocultar los platillos.
+  const results=await Promise.allSettled([
     query(db.from("bd_negocio_publico").select("*").eq("id",1).limit(1)),
     query(db.from("bd_categorias_publicas").select("id,codigo,nombre,descripcion,orden").order("orden").order("nombre")),
     query(db.from("bd_menu_publico").select("id,categoria_id,categoria,categoria_codigo,nombre,descripcion,tipo,unidad,precio,imagen_path,orden").order("orden").order("nombre")),
     query(db.from("bd_promociones_publicas").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,etiqueta,imagen_path,orden,regla").order("orden").order("nombre"))
   ]);
-  business=businessRows?.[0]||null;
-  categories=categoryRows||[];
-  products=productRows||[];
-  promotions=promoRows||[];
-  if(!business){
-    setNotice("El menú no está disponible en este momento. Intenta más tarde.",true);
-    $("catalogSections").innerHTML="";
+  const failed=results.map((result,index)=>({result,index})).filter(item=>item.result.status==="rejected");
+  const value=index=>results[index].status==="fulfilled"?results[index].value:null;
+  business=value(0)?.[0]||null;
+  categories=value(1)||[];
+  products=value(2)||[];
+  promotions=value(3)||[];
+  if(!business||results[1].status==="rejected"||results[2].status==="rejected"){
+    console.error("No se pudo cargar la información principal del menú:",failed);
+    setNotice("No pudimos cargar el menú. Intenta recargar la página.",true);
+    $("catalogSections").innerHTML='<div class="catalog-loading">El menú no está disponible temporalmente. Intenta recargar la página.</div>';
     return;
+  }
+  if(results[3].status==="rejected"){
+    console.warn("Promociones no disponibles; se muestra el menú sin promociones.",results[3].reason);
   }
   WHATSAPP=String(business.whatsapp||"").replace(/\D/g,"");
   pricesVisible=business.mostrar_precios!==false;
