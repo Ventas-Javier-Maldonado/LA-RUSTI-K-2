@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071019">
+<title>Empleados | LA RUSTI-K BURGER 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./mi-negocio.css?v=20261211-empleados">
+<link rel="stylesheet" href="./empleados.css?v=20261211-empleados">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./empleados.js?v=20261211-empleados"></script>
+</head>
+<body>
+<section class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="brand-mark">RK</div>
+    <p class="eyebrow">LA RUSTI-K BURGER 2</p>
+    <h1>EMPLEADOS</h1>
+    <p class="muted">Ingresa con la cuenta Propietario para administrar personal, accesos y asistencia.</p>
+    <form id="loginForm">
+      <label for="loginEmail">Correo electrónico</label>
+      <input id="loginEmail" type="email" autocomplete="username" required>
+      <label for="loginPassword">Contraseña</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="button button-primary" id="loginButton" type="submit">ENTRAR</button>
+    </form>
+    <p class="feedback" id="loginMessage" role="status" aria-live="polite"></p>
+    <a class="back-link" href="./mi-negocio.html">← Volver a Administración</a>
+  </div>
+</section>
+<div class="employee-workspace" id="workspace" hidden>
+  <header class="employee-topbar">
+    <div>
+      <p class="eyebrow">LA RUSTI-K BURGER 2 · ADMINISTRACIÓN</p>
+      <h1>EMPLEADOS</h1>
+      <span id="userEmail" class="user-email"></span>
+    </div>
+    <div class="top-actions">
+      <a class="button button-quiet" href="./mi-negocio.html">← Administración</a>
+      <button class="button button-outline" id="logoutButton" type="button">Salir</button>
+    </div>
+  </header>
+  <main class="employee-main">
+    <p id="pageMessage" class="page-message" role="status" aria-live="polite"></p>
+    <section class="summary-grid employee-summary">
+      <article class="summary-card"><span class="summary-label">PERSONAL REGISTRADO</span><strong id="countAll">0</strong><small>Fichas de empleados</small></article>
+      <article class="summary-card"><span class="summary-label">ACTIVOS</span><strong id="countActive">0</strong><small>Personal habilitado</small></article>
+      <article class="summary-card"><span class="summary-label">CUENTAS VINCULADAS</span><strong id="countLinked">0</strong><small>Acceso individual creado</small></article>
+      <article class="summary-card"><span class="summary-label">ASISTENCIAS HOY</span><strong id="countAttendance">0</strong><small>Registros de entrada</small></article>
+    </section>
+    <nav class="employee-tabs" aria-label="Secciones de empleados">
+      <button class="employee-tab active" data-tab="directory">Directorio</button>
+      <button class="employee-tab" data-tab="access">Cuentas y permisos</button>
+      <button class="employee-tab" data-tab="attendance">Asistencia</button>
+    </nav>
+
+    <section class="employee-tab-panel" id="directoryTab">
+      <div class="section-heading"><div><p class="eyebrow">PERSONAL</p><h2>Directorio de empleados</h2><p class="screen-description">Registra y actualiza los datos de cada colaborador. La ficha se conserva aunque se desactive.</p></div></div>
+      <div class="data-panel">
+        <div class="data-panel-head"><div><h3 id="employeeFormTitle">Agregar empleado</h3><p>El puesto describe su trabajo; el rol de acceso se configura por separado.</p></div></div>
+        <form class="data-form employee-form" id="employeeForm">
+          <input type="hidden" id="employeeId">
+          <label>Nombre completo<input id="employeeName" required maxlength="90"></label>
+          <label>Correo electrónico<input id="employeeEmail" type="email" maxlength="120"></label>
+          <label>Teléfono<input id="employeePhone" type="tel" maxlength="25"></label>
+          <label>Puesto<input id="employeePosition" required maxlength="70" placeholder="Ej. Cajero, cocina, encargado"></label>
+          <label class="span-all">Notas internas<textarea id="employeeNotes" rows="2" maxlength="500" placeholder="Información interna opcional"></textarea></label>
+          <div class="form-actions span-all"><button class="button button-primary" id="employeeSave" type="submit">GUARDAR EMPLEADO</button><button class="button button-quiet" id="employeeCancel" type="button" hidden>Cancelar edición</button></div>
+        </form>
+      </div>
+      <div class="data-panel">
+        <div class="data-panel-head"><div><h3>Personal registrado</h3><p>No se eliminan fichas para conservar historial y asistencia.</p></div><input id="employeeSearch" type="search" placeholder="Buscar por nombre, correo o puesto"></div>
+        <div class="data-table-wrap"><table class="data-table employee-table"><thead><tr><th>EMPLEADO</th><th>CONTACTO</th><th>PUESTO</th><th>ACCESO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="employeeRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="employee-tab-panel" id="accessTab" hidden>
+      <div class="section-heading"><div><p class="eyebrow">ACCESO INDIVIDUAL</p><h2>Cuentas y permisos</h2><p class="screen-description">Cada empleado usa su propio correo y contraseña. La invitación se vincula directamente a su ficha.</p></div></div>
+      <div class="data-panel">
+        <div class="data-panel-head"><div><h3>Invitar empleado</h3><p>Se enviará un enlace para crear su contraseña personal.</p></div></div>
+        <form class="data-form" id="inviteForm">
+          <label>Empleado<select id="inviteEmployee" required></select></label>
+          <label>Rol de acceso<select id="inviteRole" required></select></label>
+          <button class="button button-primary" type="submit">ENVIAR INVITACIÓN</button>
+        </form>
+        <p class="notice">El empleado debe tener correo válido y estar activo. No compartas la cuenta Propietario; cada persona tendrá su propio acceso.</p>
+      </div>
+      <div class="data-panel">
+        <div class="data-panel-head"><div><h3>Asignar otro rol</h3><p>Solo para empleados que ya tienen una cuenta vinculada.</p></div></div>
+        <form class="data-form" id="assignForm">
+          <label>Empleado<select id="assignEmployee" required></select></label>
+          <label>Rol adicional<select id="assignRole" required></select></label>
+          <button class="button button-primary" type="submit">ASIGNAR ROL</button>
+        </form>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>EMPLEADO</th><th>CUENTA</th><th>ROL ASIGNADO</th><th>ACCIÓN</th></tr></thead><tbody id="assignmentRows"></tbody></table></div>
+      </div>
+      <div class="data-panel">
+        <div class="data-panel-head"><div><h3>Roles y permisos</h3><p>Los roles del sistema se consultan; puedes crear y ajustar roles personalizados.</p></div><button class="button button-quiet" id="newRoleButton" type="button">NUEVO ROL</button></div>
+        <div class="role-layout">
+          <div><label>Seleccionar rol<select id="rolePicker"></select></label><div id="roleList" class="role-list"></div></div>
+          <form id="roleForm" class="role-editor">
+            <input type="hidden" id="roleId">
+            <label>Código único<input id="roleCode" required maxlength="31" pattern="[a-z][a-z0-9_]{2,30}"></label>
+            <label>Nombre del rol<input id="roleName" required maxlength="70"></label>
+            <label>Descripción<input id="roleDescription" maxlength="240"></label>
+            <div class="permission-heading"><strong>Permisos incluidos</strong><small>Selecciona únicamente lo que requiere el puesto.</small></div>
+            <div id="permissionGrid" class="permission-grid"></div>
+            <button class="button button-primary" id="roleSave" type="submit">GUARDAR ROL</button>
+            <p id="roleMode" class="screen-description"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="employee-tab-panel" id="attendanceTab" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CONTROL DE JORNADA</p><h2>Historial de asistencia</h2><p class="screen-description">La primera lectura del QR registra entrada y la segunda registra salida, una vez por día.</p></div><a class="button button-primary" href="./asistencia.html" target="_blank" rel="noopener">ABRIR CHECADOR</a></div>
+      <div class="data-panel">
+        <div class="data-panel-head"><div><h3>Filtrar registros</h3><p>Consulta por empleado y periodo.</p></div></div>
+        <div class="data-filters attendance-filters">
+          <label>Empleado<select id="attendanceEmployee"></select></label>
+          <label>Desde<input id="attendanceFrom" type="date"></label>
+          <label>Hasta<input id="attendanceTo" type="date"></label>
+        </div>
+        <div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA</th><th>EMPLEADO</th><th>ENTRADA</th><th>SALIDA</th><th>JORNADA</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
+      </div>
+    </section>
+    <footer class="employee-footer">LA RUSTI-K BURGER 2 · Administración de personal</footer>
+  </main>
+</div>
+</body>
+</html>
