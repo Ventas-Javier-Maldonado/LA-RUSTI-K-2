@@ -4,6 +4,7 @@
   "webDir": "www",
   "backgroundColor": "#071019",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "url": "https://ventas-javier-maldonado.github.io/LA-RUSTI-K-2/"
   }
 }
