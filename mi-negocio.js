@@ -135,7 +135,6 @@ function renderEmployees(){
   $("employeeCount").textContent=state.employees.length;
   $("employeeActive").textContent=state.employees.filter(e=>e.activo).length;
   $("tableEmployee").innerHTML=employeeOptions();
-  $("inventoryEmployee").innerHTML=employeeOptions();
   $("cashboxEmployee").innerHTML=employeeOptions();
 }
 function renderHistory(){
