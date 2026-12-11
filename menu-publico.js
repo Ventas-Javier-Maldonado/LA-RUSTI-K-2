@@ -4,7 +4,13 @@
 
 const SUPABASE_URL="https://ofrhornuybsxqtmlmuqw.supabase.co";
 const SUPABASE_KEY="sb_publishable_f6wYBCnKGo4eKRZWqNSm4Q_2T9zdG8u";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{
+    persistSession:false,
+    autoRefreshToken:false,
+    detectSessionInUrl:false
+  }
+});
 const $=id=>document.getElementById(id);
 let WHATSAPP="";
 let pricesVisible=true;
