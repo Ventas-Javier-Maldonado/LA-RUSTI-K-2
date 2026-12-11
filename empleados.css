@@ -337,6 +337,7 @@ body {
 }
 
 /* Navegación principal persistente del panel */
+.employee-workspace[hidden]{display:none!important}
 .employee-workspace{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}
 .employee-content{min-width:0}
 .employee-topbar{max-width:none}
