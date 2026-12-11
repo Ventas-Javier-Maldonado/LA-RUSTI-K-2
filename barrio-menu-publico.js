@@ -107,6 +107,10 @@
     if (loading) return;
     loading = true;
 
+    // El menú local se dibuja primero: Supabase nunca lo deja vacío.
+    if (typeof renderFood === "function") renderFood();
+    if (typeof updateCart === "function") updateCart();
+
     try {
       const result = await client.functions.invoke("bd-menu-publico", {
         body: { negocio_id: NEGOCIO_ID }
