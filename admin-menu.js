@@ -24,6 +24,7 @@ const state={
   customers:[],
   orderDetails:[],
   deliveries:[],
+  employees:[],
   editingProductId:null,
   editingRecipeId:null,
   editingPromoId:null,
@@ -38,6 +39,7 @@ const permissionLabels={
   "promociones.gestionar":"Administrar promociones",
   "inventario.gestionar":"Administrar recetas e inventario",
   "pedidos.gestionar":"Administrar pedidos",
+  "domicilios.gestionar":"Administrar entregas",
   "negocio.configurar":"Configurar negocio"
 };
 function message(id,text,isError=true){
@@ -530,16 +532,20 @@ async function toggleRecipe(id){
 async function loadOrders(){
   if(!state.permissions.has("pedidos.gestionar"))return;
   $("orderList").innerHTML='<div class="empty">Cargando pedidos...</div>';
-  const [orders,customers,details,deliveries]=await Promise.all([
+  const [orders,customers,details,deliveries,employees]=await Promise.all([
     run(db.from("bd_pedidos").select("id,folio,cliente_id,mesa_id,tipo,estado,subtotal,descuento,total,notas,created_at,updated_at,inventario_procesado_at").order("created_at",{ascending:false}).limit(200)),
     run(db.from("bd_clientes").select("id,nombre,telefono,direccion")),
     run(db.from("bd_pedido_detalles").select("id,pedido_id,articulo_id,nombre_articulo,cantidad,precio_unitario,notas,estado").order("created_at")),
-    run(db.from("bd_entregas").select("id,pedido_id,direccion,referencias,estado,costo,repartidor_id,entregada_at"))
+    run(db.from("bd_entregas").select("id,pedido_id,direccion,referencias,estado,costo,repartidor_id,entregada_at")),
+    state.permissions.has("domicilios.gestionar")
+      ?run(db.from("bd_empleados").select("id,nombre,activo").eq("activo",true).order("nombre"))
+      :Promise.resolve([])
   ]);
   state.orders=orders;
   state.customers=customers;
   state.orderDetails=details;
   state.deliveries=deliveries;
+  state.employees=employees;
   renderOrders();
 }
 const orderStateNames={nuevo:"Nuevo",aceptado:"Aceptado",preparacion:"En preparación",listo:"Listo",entregado:"Entregado",cancelado:"Cancelado"};
@@ -568,16 +574,23 @@ function renderOrders(){
     if(!["entregado","cancelado"].includes(order.estado))actions+='<button class="btn danger" type="button" data-order-state="'+order.id+'" data-next-state="cancelado">CANCELAR</button>';
     let deliveryActions="";
     if(delivery&&order.estado!=="entregado"&&order.estado!=="cancelado"){
-      if(delivery.estado==="pendiente")deliveryActions+='<button class="btn" type="button" data-delivery-state="'+delivery.id+'" data-delivery-next="asignada">ASIGNAR</button>';
-      if(["pendiente","asignada"].includes(delivery.estado))deliveryActions+='<button class="btn" type="button" data-delivery-state="'+delivery.id+'" data-delivery-next="en_camino">EN CAMINO</button>';
+      if(state.permissions.has("domicilios.gestionar")&&["pendiente","asignada"].includes(delivery.estado)){
+        const options=state.employees.map(employee=>'<option value="'+safe(employee.id)+'" '+(employee.id===delivery.repartidor_id?"selected":"")+'>'+safe(employee.nombre)+'</option>').join("");
+        deliveryActions+='<label class="delivery-assignment">Repartidor<select data-delivery-employee="'+delivery.id+'"><option value="">Seleccionar empleado...</option>'+options+'</select></label>';
+        deliveryActions+='<button class="btn" type="button" data-assign-delivery="'+delivery.id+'">GUARDAR REPARTIDOR</button>';
+      }
+      if(delivery.estado==="asignada")deliveryActions+='<button class="btn" type="button" data-delivery-state="'+delivery.id+'" data-delivery-next="en_camino">EN CAMINO</button>';
+      if(delivery.estado==="en_camino")deliveryActions+='<span class="tag">EN CAMINO</span>';
     }
+    const driver=delivery?.repartidor_id?state.employees.find(employee=>employee.id===delivery.repartidor_id):null;
     const address=delivery?'<p><strong>Domicilio:</strong> '+safe(delivery.direccion)+' '+safe(delivery.referencias||"")+'</p>':"";
+    const driverText=delivery?'<p><strong>Repartidor:</strong> '+safe(driver?.nombre||"Sin asignar")+'</p>':"";
     return '<article class="panel order-card">'+
       '<div class="order-card-head"><div><span class="tag '+(["entregado","cancelado"].includes(order.estado)?"off":"")+'">'+safe(orderStateNames[order.estado]||order.estado)+'</span><h3>'+safe(order.folio||order.id.slice(0,8))+'</h3><small>'+dateText(order.created_at)+' · '+safe(orderTypeNames[order.tipo]||order.tipo)+'</small></div><strong class="price">'+money(order.total)+'</strong></div>'+
       '<p><strong>Cliente:</strong> '+safe(customer?.nombre||"Cliente")+' · '+safe(customer?.telefono||"Sin teléfono")+'</p>'+address+
       '<div class="order-lines">'+lines+'</div>'+
       (order.notas?'<p><strong>Notas:</strong> '+safe(order.notas)+'</p>':"")+
-      (delivery?'<p><strong>Entrega:</strong> '+safe(delivery.estado)+'</p>':"")+
+      (delivery?'<p><strong>Entrega:</strong> '+safe(delivery.estado)+'</p>':"")+driverText+
       '<div class="actions">'+actions+deliveryActions+'</div>'+
     '</article>';
   }).join(""):'<div class="empty">No hay pedidos que coincidan con los filtros.</div>';
@@ -589,9 +602,18 @@ async function changeOrderState(id,next){
   await rpc("bd_actualizar_estado_pedido",{p_pedido_id:id,p_estado:next});
   await loadOrders();
 }
+async function assignDelivery(id){
+  if(!state.permissions.has("domicilios.gestionar"))throw new Error("No tienes permiso para asignar repartidores.");
+  const select=document.querySelector('[data-delivery-employee="'+id+'"]');
+  const employeeId=select?.value;
+  if(!employeeId)throw new Error("Selecciona un repartidor activo.");
+  await rpc("bd_asignar_repartidor",{p_entrega_id:id,p_empleado_id:employeeId});
+  await loadOrders();
+}
 async function changeDeliveryState(id,next){
   const delivery=state.deliveries.find(item=>item.id===id);
   if(!delivery)return;
+  if(next==="en_camino"&&!delivery.repartidor_id)throw new Error("Primero asigna un repartidor a esta entrega.");
   await rpc("bd_actualizar_estado_entrega",{p_entrega_id:id,p_estado:next});
   await loadOrders();
 }
@@ -622,6 +644,7 @@ function subscribeOrders(){
   if(!state.permissions.has("pedidos.gestionar"))return;
   state.realtime=db.channel("rustik-menu-orders")
     .on("postgres_changes",{event:"*",schema:"public",table:"bd_pedidos"},()=>loadOrders().catch(handleError))
+    .on("postgres_changes",{event:"*",schema:"public",table:"bd_entregas"},()=>loadOrders().catch(handleError))
     .subscribe();
 }
 function bindEvents(){
@@ -720,8 +743,10 @@ function bindEvents(){
   $("orderList").addEventListener("click",event=>{
     const stateButton=event.target.closest("[data-order-state]");
     const deliveryButton=event.target.closest("[data-delivery-state]");
+    const assignButton=event.target.closest("[data-assign-delivery]");
     if(stateButton)changeOrderState(stateButton.dataset.orderState,stateButton.dataset.nextState).catch(handleError);
     if(deliveryButton)changeDeliveryState(deliveryButton.dataset.deliveryState,deliveryButton.dataset.deliveryNext).catch(handleError);
+    if(assignButton)assignDelivery(assignButton.dataset.assignDelivery).catch(handleError);
   });
 }
 async function restoreSession(){
