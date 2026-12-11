@@ -689,12 +689,32 @@ function bindEvents(){
     }finally{button.disabled=false;button.textContent="ENTRAR A ADMINISTRACIÓN";}
   });
   $("exitMenu").addEventListener("click",async()=>{
+    const button=$("exitMenu");
+    button.disabled=true;
     try{
+      if(state.user){
+        const {data:activeSession,error:sessionError}=await db.from("bd_sesiones_operativas")
+          .select("id")
+          .eq("usuario_id",state.user.id)
+          .eq("estado","abierta")
+          .maybeSingle();
+        if(sessionError)throw sessionError;
+        if(activeSession){
+          const {data:closed,error:closeError}=await db.rpc("bd_cerrar_sesion_operativa",{
+            p_sesion_id:activeSession.id,
+            p_observaciones:"Cierre automático al salir de Administración del menú"
+          });
+          if(closeError)throw closeError;
+          if(closed!==true)throw new Error("No se pudo cerrar la sesión QR operativa. Cierra la sesión antes de salir.");
+        }
+      }
       if(state.realtime){await db.removeChannel(state.realtime);state.realtime=null}
-      await db.auth.signOut();
+      const {error}=await db.auth.signOut();
+      if(error)throw error;
       state.user=null;state.permissions.clear();
       showLogin();
     }catch(error){handleError(error)}
+    finally{button.disabled=false;}
   });
   document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.view)));
   document.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>setView(button.dataset.open)));
