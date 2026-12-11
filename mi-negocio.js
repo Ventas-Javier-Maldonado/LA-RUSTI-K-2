@@ -266,8 +266,17 @@ function bindEvents(){
     }finally{button.disabled=false;button.textContent="ENTRAR AL PANEL"}
   });
   $("logoutButton").addEventListener("click",async()=>{
-    try{await stopQrScanner();await db.auth.signOut();currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("")}
-    catch(error){fail(error)}
+    try{
+      const {data:activeSession,error:sessionError}=await db.from("bd_sesiones_operativas").select("id").eq("usuario_id",currentUser.id).eq("estado","abierta").maybeSingle();
+      if(sessionError)throw sessionError;
+      if(activeSession){
+        const {error:closeError}=await db.rpc("bd_cerrar_sesion_operativa",{p_sesion_id:activeSession.id,p_observaciones:"Cierre automático al salir del panel administrativo"});
+        if(closeError)throw closeError;
+      }
+      await stopQrScanner();
+      await db.auth.signOut();
+      currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("");
+    }catch(error){fail(error)}
   });
   $("attendanceLink").href=new URL("./asistencia.html",window.location.href).href;
   if(window.QRCode){QRCode.toCanvas($("attendanceQr"),$("attendanceLink").href,{width:190,margin:2,errorCorrectionLevel:"H"}).catch(error=>console.warn("QR asistencia",error));}
