@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "rustik-food-v4";
+const CACHE_NAME = "rustik-food-v5";
 
 const FILES_TO_CACHE = [
   "./",
@@ -101,7 +100,6 @@ self.addEventListener("fetch", event => {
           return response;
         } catch (error) {
           const cache = await caches.open(CACHE_NAME);
-
           const fallback = await cache.match(
             new URL("./index.html", APP_SCOPE).href
           );
