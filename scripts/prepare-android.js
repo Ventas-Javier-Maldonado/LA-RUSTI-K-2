@@ -6,6 +6,10 @@ const web = path.join(root, "www");
 const assets = path.join(root, "assets");
 
 fs.mkdirSync(web, { recursive: true });
+for (const entry of fs.readdirSync(web, { withFileTypes: true })) {
+  if (entry.name === ".gitkeep") continue;
+  fs.rmSync(path.join(web, entry.name), { recursive: true, force: true });
+}
 fs.mkdirSync(assets, { recursive: true });
 
 for (const file of [
