@@ -172,8 +172,12 @@ function applyPermissions(){
 async function verifyAdmin(user){
   const checks=await Promise.all(Object.keys(permissionLabels).map(async code=>[code,await hasPermission(code)]));
   state.permissions=new Set(checks.filter(([,active])=>active).map(([code])=>code));
-  if(!state.permissions.has("catalogo.gestionar")&&!state.permissions.has("negocio.configurar")){
-    throw new Error("Tu cuenta no tiene permiso para administrar el menú.");
+  const canOpenMenuAdmin=[
+    "catalogo.gestionar","promociones.gestionar","inventario.gestionar",
+    "pedidos.gestionar","negocio.configurar"
+  ].some(code=>state.permissions.has(code));
+  if(!canOpenMenuAdmin){
+    throw new Error("Tu cuenta no tiene un permiso de administración habilitado.");
   }
   state.user=user;
   $("menuUserEmail").textContent=user.email||"Cuenta autorizada";
@@ -181,14 +185,28 @@ async function verifyAdmin(user){
   applyPermissions();
   await loadCatalog();
   subscribeOrders();
-  setView("inicio");
+  const firstView=state.permissions.has("catalogo.gestionar")||state.permissions.has("negocio.configurar")
+    ?"inicio"
+    :state.permissions.has("pedidos.gestionar")
+      ?"pedidos"
+      :state.permissions.has("promociones.gestionar")
+        ?"promociones"
+        :"recetas";
+  setView(firstView);
   message("menuLoginMessage","",false);
 }
 async function loadCatalog(){
+  const canReadCatalog=[
+    "catalogo.leer","catalogo.gestionar","inventario.leer","inventario.gestionar"
+  ].some(code=>state.permissions.has(code));
   const [categories,articles,promotions,recipes,business]=await Promise.all([
-    run(db.from("bd_categorias").select("id,codigo,nombre,descripcion,orden,activa").order("orden").order("nombre")),
-    run(db.from("bd_articulos").select("id,codigo,categoria_id,nombre,descripcion,tipo,unidad,precio,imagen_path,controla_inventario,disponible,publicado,orden,updated_at").order("orden").order("nombre")),
-    state.permissions.has("promociones.gestionar")||state.permissions.has("catalogo.gestionar")
+    canReadCatalog
+      ?run(db.from("bd_categorias").select("id,codigo,nombre,descripcion,orden,activa").order("orden").order("nombre"))
+      :Promise.resolve([]),
+    canReadCatalog
+      ?run(db.from("bd_articulos").select("id,codigo,categoria_id,nombre,descripcion,tipo,unidad,precio,imagen_path,controla_inventario,disponible,publicado,orden,updated_at").order("orden").order("nombre"))
+      :Promise.resolve([]),
+    state.permissions.has("promociones.gestionar")||state.permissions.has("catalogo.leer")||state.permissions.has("catalogo.gestionar")
       ?run(db.from("bd_promociones").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,activa,etiqueta,imagen_path,orden").order("orden").order("created_at",{ascending:false}))
       :Promise.resolve([]),
     state.permissions.has("inventario.gestionar")
