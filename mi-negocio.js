@@ -24,6 +24,11 @@
   const loginMessage = document.getElementById("loginMessage");
   const emailInput = document.getElementById("email");
   const passwordInput = document.getElementById("password");
+  const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+  const recoveryForm = document.getElementById("recoveryForm");
+  const newPasswordInput = document.getElementById("newPassword");
+  const confirmPasswordInput = document.getElementById("confirmPassword");
+  const APP_URL = "https://ventas-javier-maldonado.github.io/LA-RUSTI-K-BURGUER2/mi-negocio.html";
 
   function showMessage(text, type) {
     loginMessage.textContent = text || "";
@@ -74,6 +79,61 @@
 
     showWorkspace(member, session);
   }
+
+  forgotPasswordButton.addEventListener("click", async function () {
+    const email = emailInput.value.trim();
+    if (!email) {
+      showMessage("Escribe primero el correo de la cuenta para enviarte el enlace de recuperación.", "error");
+      emailInput.focus();
+      return;
+    }
+
+    forgotPasswordButton.disabled = true;
+    showMessage("Solicitando correo de recuperación…", "");
+    try {
+      const result = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: APP_URL
+      });
+      if (result.error) throw result.error;
+      showMessage("Si el correo está registrado, Supabase enviará un enlace para crear una contraseña nueva. Revisa también Spam.", "ok");
+    } catch (error) {
+      showMessage("No se pudo solicitar la recuperación: " + error.message, "error");
+    } finally {
+      forgotPasswordButton.disabled = false;
+    }
+  });
+
+  recoveryForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const password = newPasswordInput.value;
+    if (password.length < 8) {
+      showMessage("La contraseña debe tener al menos 8 caracteres.", "error");
+      return;
+    }
+    if (password !== confirmPasswordInput.value) {
+      showMessage("Las contraseñas no coinciden.", "error");
+      return;
+    }
+
+    const button = recoveryForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const result = await client.auth.updateUser({ password: password });
+      if (result.error) throw result.error;
+      await client.auth.signOut();
+      recoveryForm.hidden = true;
+      loginForm.hidden = false;
+      forgotPasswordButton.hidden = false;
+      newPasswordInput.value = "";
+      confirmPasswordInput.value = "";
+      passwordInput.value = "";
+      showMessage("Contraseña actualizada. Ya puedes iniciar sesión.", "ok");
+    } catch (error) {
+      showMessage("No se pudo actualizar la contraseña: " + error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -141,6 +201,14 @@
   });
 
   client.auth.onAuthStateChange(function (event, session) {
+    if (event === "PASSWORD_RECOVERY") {
+      loginForm.hidden = true;
+      forgotPasswordButton.hidden = true;
+      recoveryForm.hidden = false;
+      showMessage("Crea una contraseña nueva para tu cuenta.", "ok");
+      newPasswordInput.focus();
+      return;
+    }
     if (event === "SIGNED_OUT") {
       showLogin();
     }
