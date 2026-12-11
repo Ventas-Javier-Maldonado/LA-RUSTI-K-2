@@ -335,7 +335,17 @@ function bindEvents(){
     loginMessage("");
   });
   document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>showTab(button.dataset.tab)));
-  $("employeeForm").addEventListener("submit",event=>saveEmployee(event).catch(fail));
+  let employeeSaving=false;
+  $("employeeForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    if(employeeSaving)return;
+    employeeSaving=true;
+    $("employeeSave").disabled=true;
+    saveEmployee(event).catch(fail).finally(()=>{
+      employeeSaving=false;
+      $("employeeSave").disabled=false;
+    });
+  });
   $("employeeCancel").addEventListener("click",resetEmployeeForm);
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeRows").addEventListener("click",event=>{
