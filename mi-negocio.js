@@ -25,6 +25,7 @@
   const emailInput = document.getElementById("email");
   const passwordInput = document.getElementById("password");
   const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+  const previewButton = document.getElementById("previewButton");
   const recoveryForm = document.getElementById("recoveryForm");
   const newPasswordInput = document.getElementById("newPassword");
   const confirmPasswordInput = document.getElementById("confirmPassword");
@@ -39,6 +40,19 @@
     workspace.hidden = true;
     loginScreen.hidden = false;
   }
+
+  function showPreview() {
+    loginScreen.hidden = true;
+    workspace.hidden = false;
+    document.getElementById("userEmail").textContent = "Vista previa";
+    document.getElementById("userRole").textContent = "Solo visual · sin operaciones";
+    document.getElementById("businessName").textContent = "LA RUSTI-K BURGER 2";
+    document.querySelectorAll(".sidebar [data-view]").forEach(function (button) {
+      button.disabled = true;
+    });
+  }
+
+  previewButton.addEventListener("click", showPreview);
 
   function showWorkspace(member, session) {
     loginScreen.hidden = true;
