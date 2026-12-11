@@ -80,7 +80,7 @@ body:before{
   top:0;
   z-index:1000;
 
-  height:310px;
+  height:190px;
   overflow:hidden;
 
   border-bottom:2px solid rgba(242,195,0,.45);
@@ -136,8 +136,8 @@ body:before{
 }
 
 .logo{
-  width:min(430px,78vw);
-  max-height:190px;
+  width:min(330px,70vw);
+  max-height:125px;
 
   object-fit:contain;
 
@@ -1174,7 +1174,7 @@ main{
   }
 
   .site-header{
-    height:250px;
+    height:175px;
   }
 
 }
@@ -1186,7 +1186,7 @@ main{
   }
 
   .site-header{
-    height:220px;
+    height:155px;
   }
 
 
@@ -1195,7 +1195,8 @@ main{
   }
 
   .logo{
-    max-height:135px;
+    max-height:95px;
+    width:min(270px,70vw);
   }
 
   .header-actions{
@@ -1203,8 +1204,15 @@ main{
     bottom:10px;
   }
 
-  .header-actions .btn:not(.cart-pill):not(#installBtn){
+  .header-actions #viewMenuButton,
+  .header-actions #installBtn{
     display:none;
+  }
+
+  .header-actions #adminAccessLink{
+    display:inline-flex;
+    padding:8px 12px;
+    font-size:.78rem;
   }
 
   .site-header.scrolled .logo{
@@ -1302,6 +1310,7 @@ main{
     <div class="header-actions">
 
       <button
+        id="viewMenuButton"
         class="btn btn-dark"
         onclick="scrollToMenu()"
       >
@@ -1310,6 +1319,7 @@ main{
 
 
       <a
+        id="adminAccessLink"
         class="btn btn-dark"
         href="./admin.html"
         aria-label="Acceso administración"
@@ -1784,6 +1794,6 @@ main{
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./menu-publico.js?v=20261211-11"></script>
+<script src="./menu-publico.js?v=20261211-12"></script>
 </body>
 </html>
