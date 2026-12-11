@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#071019;color:#f5f7fa;font-family:Oswald,Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,420px);background:#101e2a;border:1px solid #263847;border-radius:18px;padding:28px;box-shadow:0 20px 60px #0006}.brand{color:#e8b84b;font-size:13px;letter-spacing:3px}.card h1{font-size:30px;margin:8px 0}.muted{color:#aab8c4;font-size:14px;margin:0 0 22px}label{display:block;font-size:14px;margin:14px 0 6px}input{width:100%;padding:13px;border-radius:9px;border:1px solid #344a5b;background:#071019;color:white;font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:9px;background:#e8b84b;color:#111923;font:600 16px Oswald;cursor:pointer}button:disabled{opacity:.6}.result{margin-top:20px;padding:16px;border-radius:10px;background:#172b38;text-align:center}.result strong{display:block;font-size:25px;color:#e8b84b}.result small{color:#bdc9d2}.message{min-height:22px;color:#ffb6a8;font-size:14px;margin-top:12px}.hidden{display:none!important}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#071019;color:#f5f7fa;font-family:Oswald,Arial,sans-serif;display:grid;place-items:center;padding:20px}.card{width:min(100%,420px);background:#101e2a;border:1px solid #263847;border-radius:18px;padding:28px;box-shadow:0 20px 60px #0006}.brand{color:#e8b84b;font-size:13px;letter-spacing:3px}.card h1{font-size:30px;margin:8px 0}.muted{color:#aab8c4;font-size:14px;margin:0 0 22px}label{display:block;font-size:14px;margin:14px 0 6px}input{width:100%;padding:13px;border-radius:9px;border:1px solid #344a5b;background:#071019;color:white;font:inherit}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:9px;background:#e8b84b;color:#111923;font:600 16px Oswald;cursor:pointer}button:disabled{opacity:.6}button.secondary{margin-top:10px;background:#172a37;color:#f5f7fa;border:1px solid #344a5b}.result{margin-top:20px;padding:16px;border-radius:10px;background:#172b38;text-align:center}.result strong{display:block;font-size:25px;color:#e8b84b}.result small{color:#bdc9d2}.message{min-height:22px;color:#ffb6a8;font-size:14px;margin-top:12px}.hidden{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -24,6 +24,7 @@
 <button id="submit" type="submit">REGISTRAR ASISTENCIA</button>
 </form>
 <div id="result" class="result hidden"><strong id="kind"></strong><div id="employee"></div><small id="datetime"></small></div>
+<button id="switchEmployee" class="secondary hidden" type="button">CERRAR SESIÓN Y CAMBIAR DE EMPLEADO</button>
 <p id="message" class="message" role="status" aria-live="polite"></p>
 </main>
 <script>
@@ -43,10 +44,26 @@ async function registerAttendance(){
   document.getElementById("employee").textContent=data.empleado;
   document.getElementById("datetime").textContent=new Date(data.hora).toLocaleString("es-MX",{dateStyle:"long",timeStyle:"medium",timeZone:"America/Mexico_City"});
   document.getElementById("result").classList.remove("hidden");
+  document.getElementById("switchEmployee").classList.remove("hidden");
   form.classList.add("hidden");
  }catch(error){form.classList.remove("hidden");message.textContent=error.message||"No fue posible registrar la asistencia.";}
  finally{button.disabled=false;button.textContent="REGISTRAR ASISTENCIA"}
 }
+document.getElementById("switchEmployee").addEventListener("click",async function(){
+ const button=this;button.disabled=true;
+ try{
+  const {error}=await db.auth.signOut();
+  if(error)throw error;
+  form.reset();
+  form.classList.remove("hidden");
+  document.getElementById("result").classList.add("hidden");
+  button.classList.add("hidden");
+  message.textContent="Sesión cerrada. El siguiente empleado puede iniciar sesión.";
+  document.getElementById("email").focus();
+ }catch(error){
+  message.textContent=error.message||"No se pudo cerrar la sesión.";
+ }finally{button.disabled=false;}
+});
 form.addEventListener("submit",async function(event){
  event.preventDefault();button.disabled=true;button.textContent="VERIFICANDO...";
  try{
