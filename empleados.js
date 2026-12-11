@@ -327,12 +327,20 @@ function bindEvents(){
     }finally{button.disabled=false;button.textContent="ENTRAR";}
   });
   $("logoutButton").addEventListener("click",async()=>{
-    await db.auth.signOut();
-    currentUser=null;
-    $("workspace").hidden=true;
-    $("loginScreen").hidden=false;
-    $("loginForm").reset();
-    loginMessage("");
+    try{
+      const {data:activeSession,error:sessionError}=await db.from("bd_sesiones_operativas").select("id").eq("usuario_id",currentUser.id).eq("estado","abierta").maybeSingle();
+      if(sessionError)throw sessionError;
+      if(activeSession){
+        const {error:closeError}=await db.rpc("bd_cerrar_sesion_operativa",{p_sesion_id:activeSession.id,p_observaciones:"Cierre automático al salir del panel de empleados"});
+        if(closeError)throw closeError;
+      }
+      await db.auth.signOut();
+      currentUser=null;
+      $("workspace").hidden=true;
+      $("loginScreen").hidden=false;
+      $("loginForm").reset();
+      loginMessage("");
+    }catch(error){fail(error)}
   });
   document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>showTab(button.dataset.tab)));
   let employeeSaving=false;
