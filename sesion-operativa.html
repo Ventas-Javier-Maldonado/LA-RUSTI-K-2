@@ -52,6 +52,7 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const code=(params.get("codigo")||"").trim();
 let sessionId=null;
+let switchAfterClose=false;
 function message(text,type){$("message").textContent=text;$("message").className="status"+(type?" "+type:"");}
 async function activate(){
  if(!code){message("Falta el código del área. Escanea el QR colocado en el salón.", "error");return;}
@@ -59,20 +60,34 @@ async function activate(){
  if(userError)throw userError;
  const {data:area,error:areaError}=await db.from("bd_areas_qr").select("id,nombre,tipo").eq("codigo",code).eq("activo",true).single();
  if(areaError)throw areaError;
- const {data:existing,error:existingError}=await db.from("bd_sesiones_operativas").select("id,inicio,area_qr_id").eq("usuario_id",userData.user.id).eq("area_qr_id",area.id).eq("estado","abierta").gt("inicio",new Date(Date.now()-24*60*60*1000).toISOString()).maybeSingle();
+ const {data:existing,error:existingError}=await db.from("bd_sesiones_operativas").select("id,inicio,area_qr_id").eq("usuario_id",userData.user.id).eq("estado","abierta").maybeSingle();
  if(existingError)throw existingError;
- let data;
+ const now=Date.now();
+ const fresh=existing&&new Date(existing.inicio).getTime()>now-24*60*60*1000;
+ if(existing&&(existing.area_qr_id!==area.id||!fresh)){
+  sessionId=existing.id;
+  switchAfterClose=true;
+  const {data:previousArea,error:previousAreaError}=await db.from("bd_areas_qr").select("nombre").eq("id",existing.area_qr_id).single();
+  if(previousAreaError)throw previousAreaError;
+  $("loginForm").classList.add("hidden");
+  $("activePanel").classList.remove("hidden");
+  $("closeSession").textContent="CERRAR SESIÓN ANTERIOR Y ENTRAR AL SALÓN";
+  $("activeMessage").textContent="Tienes una sesión anterior en "+previousArea.nombre+". Ciérrala para activar la sesión de Salón y mesas.";
+  message("Es necesario cerrar la sesión operativa anterior antes de cambiar de área.");
+  return;
+ }
  if(existing){
-  data={sesion_id:existing.id,area:area.nombre,inicio:existing.inicio};
+  sessionId=existing.id;
  }else{
   const result=await db.rpc("bd_iniciar_sesion_qr",{p_codigo_qr:code,p_dispositivo_id:null});
   if(result.error)throw result.error;
-  data=result.data;
+  sessionId=result.data.sesion_id;
  }
- sessionId=data.sesion_id;
+ switchAfterClose=false;
+ $("closeSession").textContent="CERRAR MI SESIÓN OPERATIVA";
  $("loginForm").classList.add("hidden");
  $("activePanel").classList.remove("hidden");
- $("activeMessage").textContent="Sesión activa: "+data.area+". Inicio: "+new Date(data.inicio).toLocaleString("es-MX")+". Mantén esta cuenta en tu dispositivo durante tu turno.";
+ $("activeMessage").textContent="Sesión activa: "+area.nombre+". Mantén esta cuenta en tu dispositivo durante tu turno.";
  message(existing?"Ya tenías una sesión operativa activa en esta área.":"Área activada correctamente. Ya puedes regresar al panel y operar con esta cuenta.", "ok");
 }
 $("loginForm").addEventListener("submit",async e=>{
@@ -90,8 +105,14 @@ $("closeSession").addEventListener("click",async()=>{
  try{
   const {error}=await db.rpc("bd_cerrar_sesion_operativa",{p_sesion_id:sessionId,p_observaciones:"Cierre desde página de sesión operativa"});
   if(error)throw error;
-  sessionId=null;$("activePanel").classList.add("hidden");$("loginForm").classList.remove("hidden");
-  message("Sesión operativa cerrada correctamente. Para volver a operar, escanea el QR e inicia una nueva sesión.","ok");
+  sessionId=null;
+  if(switchAfterClose){
+   switchAfterClose=false;
+   await activate();
+  }else{
+   $("activePanel").classList.add("hidden");$("loginForm").classList.remove("hidden");
+   message("Sesión operativa cerrada correctamente. Para volver a operar, escanea el QR e inicia una nueva sesión.","ok");
+  }
  }catch(error){message(error.message||"No fue posible cerrar la sesión.","error");}
  finally{button.disabled=false;}
 });
