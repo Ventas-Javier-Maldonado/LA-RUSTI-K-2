@@ -88,6 +88,7 @@ form button{width:100%;margin-top:16px}
   </section>
   <section class="panel hidden" id="assignedPanel">
     <div class="session-head"><div><div class="brand">CAJA AUTORIZADA</div><h2 id="cashboxName">—</h2><p id="employeeEmail"></p></div><span class="status" id="cashStatus">Asignada</span></div>
+    <p id="cashOccupiedMessage" class="message hidden">Esta caja ya tiene una sesión abierta por otro empleado. Espera a que la cierre.</p>
     <div id="openCashArea">
       <p>Esta caja está asignada a tu cuenta y disponible para abrir.</p>
       <form id="openCashForm"><label for="openingAmount">Fondo inicial en efectivo</label><input id="openingAmount" type="number" min="0" step=".01" value="0" required><button class="button primary" type="submit">ABRIR MI CAJA</button></form>
