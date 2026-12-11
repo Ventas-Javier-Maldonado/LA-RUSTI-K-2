@@ -624,7 +624,7 @@ function renderOrders(){
 async function changeOrderState(id,next){
   const order=state.orders.find(item=>item.id===id);
   if(!order)return;
-  if(next==="cancelado"&&!window.confirm("¿Cancelar el pedido "+(order.folio||"")+"? Si ya descontó inventario, el sistema solicitará sesión QR de Almacén para devolverlo."))return;
+  if(next==="cancelado"&&!window.confirm("¿Cancelar el pedido "+(order.folio||"")+"? El sistema devolverá las existencias automáticamente si ya se habían descontado."))return;
   await rpc("bd_actualizar_estado_pedido",{p_pedido_id:id,p_estado:next});
   await loadOrders();
 }
@@ -693,22 +693,6 @@ function bindEvents(){
     const button=$("exitMenu");
     button.disabled=true;
     try{
-      if(state.user){
-        const {data:activeSession,error:sessionError}=await db.from("bd_sesiones_operativas")
-          .select("id")
-          .eq("usuario_id",state.user.id)
-          .eq("estado","abierta")
-          .maybeSingle();
-        if(sessionError)throw sessionError;
-        if(activeSession){
-          const {data:closed,error:closeError}=await db.rpc("bd_cerrar_sesion_operativa",{
-            p_sesion_id:activeSession.id,
-            p_observaciones:"Cierre automático al salir de Administración del menú"
-          });
-          if(closeError)throw closeError;
-          if(closed!==true)throw new Error("No se pudo cerrar la sesión QR operativa. Cierra la sesión antes de salir.");
-        }
-      }
       if(state.realtime){await db.removeChannel(state.realtime);state.realtime=null}
       const {error}=await db.auth.signOut();
       if(error)throw error;
