@@ -128,7 +128,7 @@ async function loadPublicMenu(){
   setNotice("Conectando con el menú de LA RUSTI-K...");
   const [businessRows,categoryRows,productRows,promoRows]=await Promise.all([
     query(db.from("bd_negocio_publico").select("*").eq("id",1).limit(1)),
-    query(db.from("bd_categorias_publicas").select("id,codigo,nombre,descripcion,orden,activa").order("orden").order("nombre")),
+    query(db.from("bd_categorias_publicas").select("id,codigo,nombre,descripcion,orden").order("orden").order("nombre")),
     query(db.from("bd_menu_publico").select("id,categoria_id,categoria,categoria_codigo,nombre,descripcion,tipo,unidad,precio,imagen_path,orden").order("orden").order("nombre")),
     query(db.from("bd_promociones_publicas").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,etiqueta,imagen_path,orden,regla").order("orden").order("nombre"))
   ]);
