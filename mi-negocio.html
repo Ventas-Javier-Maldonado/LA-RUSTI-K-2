@@ -1,220 +1,80 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071019">
-  <title>Mi negocio | LA RUSTI-K</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./mi-negocio.css?v=20261210-operational-screens">
-  <script defer src="./mi-negocio.js?v=20261210-operational-screens"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#071019">
+<title>Administración general | LA RUSTI-K</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./mi-negocio.css?v=20261210-admin-general">
+<script defer src="./mi-negocio.js?v=20261210-admin-general"></script>
 </head>
 <body>
-  <div class="app-shell">
-    <section class="login-screen" id="loginScreen">
-      <div class="login-card">
-        <div class="brand-mark">RK</div>
-        <p class="eyebrow">LA RUSTI-K BURGER 2</p>
-        <h1>MI NEGOCIO</h1>
-        <p class="muted">El acceso con contraseña se configurará cuando terminemos el sistema de cuentas. Por ahora puedes recorrer las pantallas en modo de prueba.</p>
-        <div class="login-access-note">
-          <p>El acceso con cuenta se configurará después de terminar todas las pantallas. Por ahora puedes revisar el panel de prueba.</p>
-        </div>
-        
-        <button class="button button-quiet" id="previewButton" type="button">VER PANTALLA · VISTA PREVIA</button>
-
-        <p class="feedback" id="loginMessage" role="status"></p>
-      </div>
-    </section>
-
-    <section class="workspace" id="workspace" hidden>
-      <aside class="sidebar">
-        <a class="brand" href="./mi-negocio.html" aria-label="Inicio Mi negocio">
-          <span class="brand-mark small">RK</span>
-          <span><strong>LA RUSTI-K</strong><small>BURGER 2</small></span>
-        </a>
-        <div class="side-label">OPERACIÓN</div>
-        <button class="nav-item active" type="button" data-view="home"><span class="nav-icon">⌂</span> Mi negocio</button>
-        <a class="nav-item nav-link" href="./caja.html"><span class="nav-icon">$</span> Caja</a>
-        <button class="nav-item" type="button" data-view="sales"><span class="nav-icon">↗</span> Ventas</button>
-        <button class="nav-item" type="button" data-view="orders"><span class="nav-icon">▤</span> Pedidos y mesas</button>
-        <div class="side-label separated">ADMINISTRACIÓN</div>
-        <a class="nav-item nav-link" href="./admin.html"><span class="nav-icon">☷</span> Catálogo</a>
-        <button class="nav-item" type="button" data-view="inventory"><span class="nav-icon">▦</span> Inventario</button>
-        <button class="nav-item" type="button" data-view="team"><span class="nav-icon">♙</span> Personal</button>
-        <div class="sidebar-bottom">
-          <div class="user-chip"><span class="user-dot"></span><span><strong id="userEmail">Cuenta autorizada</strong><small id="userRole">Acceso verificado</small></span></div>
-          <button class="logout-button" id="logoutButton" type="button">Cerrar sesión</button>
-        </div>
-      </aside>
-
-      <main class="main-area">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">PANEL DE CONTROL</p>
-            <h1 id="pageTitle">Mi negocio</h1>
-          </div>
-          <div class="top-actions">
-            <span class="connection-pill"><i></i> Vista de prueba</span>
-            <a class="button button-quiet" href="./index.html">Ver menú</a>
-          </div>
-        </header>
-
-        <section class="view" id="homeView">
-          <div class="welcome-panel">
-            <div>
-              <p class="eyebrow">ESPACIO DE TRABAJO</p>
-              <h2 id="businessName">LA RUSTI-K BURGER 2</h2>
-              <p>Controla la operación diaria desde un solo lugar.</p>
-            </div>
-            <div class="welcome-symbol">RK</div>
-          </div>
-
-          <div class="section-heading">
-            <div><p class="eyebrow">RESUMEN</p><h2>Operación del negocio</h2></div>
-            <span class="section-note">Los datos se mostrarán al conectar cada módulo.</span>
-          </div>
-
-          <div class="summary-grid">
-            <article class="summary-card">
-              <span class="summary-label">Caja activa</span>
-              <strong>—</strong>
-              <small>Estado de la sesión</small>
-            </article>
-            <article class="summary-card">
-              <span class="summary-label">Ventas de hoy</span>
-              <strong>—</strong>
-              <small>Total del día</small>
-            </article>
-            <article class="summary-card">
-              <span class="summary-label">Pedidos abiertos</span>
-              <strong>—</strong>
-              <small>Pedidos por atender</small>
-            </article>
-            <article class="summary-card">
-              <span class="summary-label">Personal activo</span>
-              <strong>—</strong>
-              <small>Usuarios autorizados</small>
-            </article>
-          </div>
-
-          <div class="section-heading modules-heading">
-            <div><p class="eyebrow">ACCESOS</p><h2>Administrar</h2></div>
-          </div>
-          <div class="module-grid">
-            <a class="module-card featured" href="./caja.html">
-              <span class="module-icon">$</span><span class="module-tag">OPERACIÓN DIARIA</span>
-              <strong>Caja</strong><small>Apertura, cobros, movimientos y corte.</small><span class="module-arrow">→</span>
-            </a>
-            <button class="module-card" type="button" data-view="sales">
-              <span class="module-icon">↗</span><strong>Ventas</strong><small>Consulta de ventas y formas de pago.</small><span class="module-arrow">→</span>
-            </button>
-            <button class="module-card" type="button" data-view="orders">
-              <span class="module-icon">▤</span><strong>Pedidos y mesas</strong><small>Seguimiento de pedidos y cuentas.</small><span class="module-arrow">→</span>
-            </button>
-            <a class="module-card" href="./admin.html">
-              <span class="module-icon">☷</span><strong>Catálogo</strong><small>Productos, precios y publicación del menú.</small><span class="module-arrow">→</span>
-            </a>
-            <button class="module-card" type="button" data-view="inventory">
-              <span class="module-icon">▦</span><strong>Inventario</strong><small>Existencias, entradas y salidas.</small><span class="module-arrow">→</span>
-            </button>
-            <button class="module-card" type="button" data-view="team">
-              <span class="module-icon">♙</span><strong>Personal</strong><small>Usuarios, funciones y permisos.</small><span class="module-arrow">→</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="view data-view" id="salesView" hidden>
-          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
-          <div class="section-heading"><div><p class="eyebrow">OPERACIÓN</p><h2>Ventas</h2><p class="screen-description">Consulta de ventas, formas de pago y folios registrados.</p></div></div>
-          <div class="summary-grid">
-            <article class="summary-card"><span class="summary-label">VENTAS DEL DÍA</span><strong id="salesTotal">$4,280</strong><small>Ejemplo local</small></article>
-            <article class="summary-card"><span class="summary-label">OPERACIONES</span><strong id="salesCount">18</strong><small>Registros de ejemplo</small></article>
-            <article class="summary-card"><span class="summary-label">TICKET PROMEDIO</span><strong id="salesAverage">$237.78</strong><small>Importe promedio</small></article>
-            <article class="summary-card"><span class="summary-label">PAGO PRINCIPAL</span><strong id="salesMethod">Efectivo</strong><small>Según ejemplos</small></article>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Historial de ventas</h3><p>Busca por folio, cliente o mesa.</p></div><div class="data-filters"><input id="salesSearch" type="search" placeholder="Buscar venta..."><select id="salesFilter"><option value="">Todos los pagos</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div></div>
-            <div class="data-table-wrap"><table class="data-table"><thead><tr><th>FOLIO</th><th>FECHA</th><th>CLIENTE / ORIGEN</th><th>PAGO</th><th>ESTADO</th><th>TOTAL</th></tr></thead><tbody id="salesRows"></tbody></table></div>
-          </div>
-        </section>
-
-        <section class="view data-view" id="ordersView" hidden>
-          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
-          <div class="section-heading"><div><p class="eyebrow">ATENCIÓN</p><h2>Pedidos y mesas</h2><p class="screen-description">Seguimiento de pedidos para mostrador, domicilio y mesas.</p></div></div>
-          <div class="summary-grid">
-            <article class="summary-card"><span class="summary-label">ABIERTOS</span><strong id="ordersOpen">3</strong><small>Por atender</small></article>
-            <article class="summary-card"><span class="summary-label">EN PREPARACIÓN</span><strong id="ordersPreparing">1</strong><small>Cocina</small></article>
-            <article class="summary-card"><span class="summary-label">LISTOS</span><strong id="ordersReady">1</strong><small>Para entregar</small></article>
-            <article class="summary-card"><span class="summary-label">ENTREGADOS</span><strong id="ordersDone">8</strong><small>Ejemplo del día</small></article>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Pedidos activos</h3><p>Actualiza el estado durante la atención.</p></div><select id="ordersFilter"><option value="">Todos los estados</option><option>Nuevo</option><option>Preparando</option><option>Listo</option><option>Entregado</option><option>Cancelado</option></select></div>
-            <div class="order-list" id="ordersList"></div>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Agregar pedido de prueba</h3><p>Solo se conserva en este navegador.</p></div></div>
-            <form class="data-form" id="newOrderForm">
-              <label>Cliente o mesa<input name="customer" required placeholder="Ej. Mesa 3"></label>
-              <label>Canal<select name="channel"><option>Mostrador</option><option>Domicilio</option><option>Mesa</option></select></label>
-              <label>Total estimado<input name="total" type="number" min="1" step=".01" required></label>
-              <button class="button button-primary" type="submit">AGREGAR PEDIDO</button>
-            </form>
-          </div>
-        </section>
-
-        <section class="view data-view" id="inventoryView" hidden>
-          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
-          <div class="section-heading"><div><p class="eyebrow">CONTROL DE EXISTENCIAS</p><h2>Inventario</h2><p class="screen-description">Consulta existencias y registra entradas o salidas de prueba.</p></div></div>
-          <div class="summary-grid">
-            <article class="summary-card"><span class="summary-label">ARTÍCULOS</span><strong id="inventoryCount">8</strong><small>Registrados</small></article>
-            <article class="summary-card"><span class="summary-label">BAJO MÍNIMO</span><strong id="inventoryLow">2</strong><small>Requieren atención</small></article>
-            <article class="summary-card"><span class="summary-label">UNIDADES DISPONIBLES</span><strong id="inventoryUnits">146</strong><small>Ejemplo</small></article>
-            <article class="summary-card"><span class="summary-label">MOVIMIENTOS</span><strong id="inventoryMovements">0</strong><small>En esta vista</small></article>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Existencias</h3><p>El aviso de mínimo se calcula por artículo.</p></div></div>
-            <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ARTÍCULO</th><th>CATEGORÍA</th><th>EXISTENCIA</th><th>MÍNIMO</th><th>ESTADO</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Registrar movimiento</h3><p>Entrada o salida de inventario local.</p></div></div>
-            <form class="data-form" id="inventoryForm">
-              <label>Artículo<select name="item" id="inventoryItem"></select></label>
-              <label>Movimiento<select name="type"><option value="Entrada">Entrada</option><option value="Salida">Salida</option></select></label>
-              <label>Cantidad<input name="quantity" type="number" min="1" step="1" required></label>
-              <label>Observaciones<input name="notes" placeholder="Motivo del movimiento"></label>
-              <button class="button button-primary" type="submit">REGISTRAR MOVIMIENTO</button>
-            </form>
-          </div>
-        </section>
-
-        <section class="view data-view" id="teamView" hidden>
-          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
-          <div class="section-heading"><div><p class="eyebrow">EQUIPO</p><h2>Personal</h2><p class="screen-description">Directorio de colaboradores y funciones asignadas.</p></div></div>
-          <div class="summary-grid">
-            <article class="summary-card"><span class="summary-label">COLABORADORES</span><strong id="teamCount">3</strong><small>En el directorio local</small></article>
-            <article class="summary-card"><span class="summary-label">ACTIVOS</span><strong id="teamActive">3</strong><small>Ejemplo</small></article>
-            <article class="summary-card"><span class="summary-label">ROLES</span><strong>4</strong><small>Propietario, encargado, caja y cocina</small></article>
-            <article class="summary-card"><span class="summary-label">PERMISOS</span><strong>Por rol</strong><small>Se configurarán con las cuentas</small></article>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Directorio del personal</h3><p>Los registros nuevos se guardan solo en este navegador.</p></div></div>
-            <div class="data-table-wrap"><table class="data-table"><thead><tr><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>ESTADO</th><th></th></tr></thead><tbody id="teamRows"></tbody></table></div>
-          </div>
-          <div class="data-panel">
-            <div class="data-panel-head"><div><h3>Agregar colaborador de prueba</h3><p>No crea una cuenta ni concede acceso real.</p></div></div>
-            <form class="data-form" id="teamForm">
-              <label>Nombre<input name="name" required placeholder="Nombre del colaborador"></label>
-              <label>Correo<input name="email" type="email" required placeholder="correo@ejemplo.com"></label>
-              <label>Rol<select name="role"><option>Encargado</option><option>Caja</option><option>Cocina</option><option>Mesero</option><option>Consulta</option></select></label>
-              <button class="button button-primary" type="submit">AGREGAR AL DIRECTORIO</button>
-            </form>
-          </div>
-        </section>
-      </main>
-    </section>
-  </div>
-</body>
-</html>
+<div class="app-shell">
+<section class="login-screen" id="loginScreen"><div class="login-card"><div class="brand-mark">RK</div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h1>ADMINISTRACIÓN</h1><p class="muted">Panel general de operación del negocio.</p><button class="button button-primary" id="previewButton" type="button">ENTRAR AL PANEL</button><p class="feedback" id="loginMessage" role="status"></p></div></section>
+<section class="workspace" id="workspace" hidden>
+<aside class="sidebar">
+<a class="brand" href="./mi-negocio.html"><span class="brand-mark small">RK</span><span><strong>LA RUSTI-K</strong><small>BURGER 2</small></span></a>
+<div class="side-label">GENERAL</div>
+<button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span> Resumen</button>
+<button class="nav-item" data-view="employees"><span class="nav-icon">♙</span> Empleados</button>
+<button class="nav-item" data-view="history"><span class="nav-icon">◷</span> Historial</button>
+<div class="side-label separated">OPERACIÓN</div>
+<button class="nav-item" data-view="tables"><span class="nav-icon">▤</span> Mesas y cuentas</button>
+<button class="nav-item" data-view="inventory"><span class="nav-icon">▦</span> Inventario</button>
+<a class="nav-item nav-link" href="./caja.html"><span class="nav-icon">$</span> Operación de Caja</a>
+<button class="nav-item" data-view="cashboxes"><span class="nav-icon">▣</span> Cajas y responsables</button>
+<button class="nav-item" data-view="cashsales"><span class="nav-icon">↗</span> Ventas por caja</button>
+<div class="side-label separated">MENÚ</div>
+<a class="nav-item nav-link" href="./admin.html"><span class="nav-icon">☷</span> Administración del menú</a>
+<a class="nav-item nav-link" href="./index.html" target="_blank"><span class="nav-icon">◉</span> Menú público</a>
+<div class="sidebar-bottom"><div class="user-chip"><span class="user-dot"></span><span><strong id="userEmail">Administración</strong><small id="userRole">Panel general</small></span></div><button class="logout-button" id="logoutButton" type="button">Salir del panel</button></div>
+</aside>
+<main class="main-area">
+<header class="topbar"><div><p class="eyebrow">PANEL DE CONTROL</p><h1 id="pageTitle">Administración general</h1></div><div class="top-actions"><span class="connection-pill"><i></i> Panel operativo</span><a class="button button-quiet" href="./caja.html">Abrir Caja</a></div></header>
+<section class="view" id="homeView">
+<div class="welcome-panel"><div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h2>Administración general</h2><p>Supervisa personal, servicio, inventario y operación de cajas.</p></div><div class="welcome-symbol">RK</div></div>
+<div class="section-heading"><div><p class="eyebrow">RESUMEN</p><h2>Estado de operación</h2></div></div>
+<div class="summary-grid">
+<article class="summary-card"><span class="summary-label">EMPLEADOS ACTIVOS</span><strong id="homeEmployees">0</strong><small>Personal registrado</small></article>
+<article class="summary-card"><span class="summary-label">CUENTAS ABIERTAS</span><strong id="homeAccounts">0</strong><small>Mesas y servicio</small></article>
+<article class="summary-card"><span class="summary-label">CAJAS ABIERTAS</span><strong id="homeCashboxes">0</strong><small>Con responsable asignado</small></article>
+<article class="summary-card"><span class="summary-label">ARTÍCULOS</span><strong id="homeInventory">0</strong><small>Inventario registrado</small></article>
+</div>
+<div class="section-heading modules-heading"><div><p class="eyebrow">ADMINISTRACIÓN</p><h2>Accesos directos</h2></div></div>
+<div class="module-grid">
+<button class="module-card" data-view="employees"><span class="module-icon">♙</span><strong>Empleados</strong><small>Directorio, puestos y estado.</small><span class="module-arrow">→</span></button>
+<button class="module-card" data-view="history"><span class="module-icon">◷</span><strong>Historial</strong><small>Registro general de operaciones.</small><span class="module-arrow">→</span></button>
+<button class="module-card" data-view="tables"><span class="module-icon">▤</span><strong>Mesas y cuentas</strong><small>Cuentas abiertas y atención.</small><span class="module-arrow">→</span></button>
+<button class="module-card" data-view="inventory"><span class="module-icon">▦</span><strong>Inventario</strong><small>Existencias y movimientos.</small><span class="module-arrow">→</span></button>
+<button class="module-card" data-view="cashboxes"><span class="module-icon">$</span><strong>Cajas y responsables</strong><small>Aperturas, cierres y encargados.</small><span class="module-arrow">→</span></button>
+<button class="module-card" data-view="cashsales"><span class="module-icon">↗</span><strong>Ventas por caja</strong><small>Consulta por caja y periodo.</small><span class="module-arrow">→</span></button>
+</div></section>
+<section class="view" id="employeesView" hidden>
+<div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">EQUIPO DE TRABAJO</p><h2>Empleados</h2><p class="screen-description">Directorio de personal, puesto y estado.</p></div></div>
+<div class="summary-grid"><article class="summary-card"><span class="summary-label">REGISTRADOS</span><strong id="employeeCount">0</strong><small>Directorio</small></article><article class="summary-card"><span class="summary-label">ACTIVOS</span><strong id="employeeActive">0</strong><small>Personal activo</small></article></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Agregar empleado</h3><p>Registra los datos básicos del colaborador.</p></div></div><form class="data-form" id="employeeForm"><label>Nombre completo<input name="name" required maxlength="90"></label><label>Teléfono<input name="phone" type="tel" maxlength="25"></label><label>Correo<input name="email" type="email" maxlength="120"></label><label>Puesto<select name="role"><option>Encargado</option><option>Cajero</option><option>Mesero</option><option>Cocina</option><option>Repartidor</option><option>Consulta</option></select></label><button class="button button-primary" type="submit">GUARDAR EMPLEADO</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Directorio</h3><p>Consulta y actualiza el estado del personal.</p></div><input id="employeeSearch" type="search" placeholder="Buscar empleado"></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>NOMBRE</th><th>TELÉFONO</th><th>CORREO</th><th>PUESTO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="employeeRows"></tbody></table></div></div>
+</section>
+<section class="view" id="historyView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h2>Historial general</h2><p class="screen-description">Consulta los movimientos y cambios registrados en la operación.</p></div></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Registro de actividad</h3><p>Fecha, operación, responsable y detalle.</p></div><div class="data-filters"><input id="historySearch" type="search" placeholder="Buscar movimiento"><select id="historyFilter"><option value="">Todos los movimientos</option><option>Empleado</option><option>Mesa</option><option>Inventario</option><option>Caja</option></select></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA Y HORA</th><th>TIPO</th><th>OPERACIÓN</th><th>RESPONSABLE</th><th>DETALLE</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<section class="view" id="tablesView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">SERVICIO</p><h2>Mesas y cuentas abiertas</h2><p class="screen-description">Control de cuentas por mesa, cliente y responsable.</p></div></div>
+<div class="summary-grid"><article class="summary-card"><span class="summary-label">CUENTAS ABIERTAS</span><strong id="tableOpenCount">0</strong><small>En servicio</small></article><article class="summary-card"><span class="summary-label">TOTAL ABIERTO</span><strong id="tableOpenTotal">$0.00</strong><small>Importe pendiente</small></article></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Abrir cuenta</h3><p>Registra una mesa o servicio nuevo.</p></div></div><form class="data-form" id="tableForm"><label>Mesa / referencia<input name="table" required placeholder="Ej. Mesa 4 o Mostrador"></label><label>Cliente<input name="customer" placeholder="Nombre del cliente"></label><label>Responsable<select name="employee" id="tableEmployee"></select></label><label>Importe inicial<input name="total" type="number" min="0" step=".01" value="0"></label><button class="button button-primary" type="submit">ABRIR CUENTA</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Cuentas en servicio</h3><p>Actualiza el importe o cierra la cuenta.</p></div><input id="tableSearch" type="search" placeholder="Buscar mesa"></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>MESA</th><th>CLIENTE</th><th>RESPONSABLE</th><th>APERTURA</th><th>TOTAL</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="tableRows"></tbody></table></div></div></section>
+<section class="view" id="inventoryView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">CONTROL DE EXISTENCIAS</p><h2>Inventario</h2><p class="screen-description">Artículos, existencias mínimas y movimientos.</p></div></div>
+<div class="summary-grid"><article class="summary-card"><span class="summary-label">ARTÍCULOS</span><strong id="inventoryCount">0</strong><small>Registrados</small></article><article class="summary-card"><span class="summary-label">BAJO MÍNIMO</span><strong id="inventoryLow">0</strong><small>Requieren atención</small></article><article class="summary-card"><span class="summary-label">MOVIMIENTOS</span><strong id="inventoryMovementCount">0</strong><small>Entradas y salidas</small></article></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Agregar artículo</h3><p>Registra los insumos y productos que controlará el inventario.</p></div></div><form class="data-form" id="inventoryItemForm"><label>Artículo<input name="name" required></label><label>Categoría<input name="category" placeholder="Ej. Proteína"></label><label>Unidad<input name="unit" required placeholder="kg, pzas, L"></label><label>Existencia inicial<input name="stock" type="number" min="0" step=".001" value="0" required></label><label>Existencia mínima<input name="min" type="number" min="0" step=".001" value="0" required></label><button class="button button-primary" type="submit">AGREGAR ARTÍCULO</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Existencias</h3><p>Estado calculado con base en el mínimo.</p></div><input id="inventorySearch" type="search" placeholder="Buscar artículo"></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>ARTÍCULO</th><th>CATEGORÍA</th><th>EXISTENCIA</th><th>MÍNIMO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="inventoryRows"></tbody></table></div></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Registrar movimiento</h3><p>Entrada o salida con responsable y observaciones.</p></div></div><form class="data-form" id="inventoryMovementForm"><label>Artículo<select name="item" id="inventoryItem" required></select></label><label>Tipo<select name="type"><option>Entrada</option><option>Salida</option></select></label><label>Cantidad<input name="quantity" type="number" min=".001" step=".001" required></label><label>Responsable<select name="employee" id="inventoryEmployee"></select></label><label>Observaciones<input name="notes" maxlength="180"></label><button class="button button-primary" type="submit">REGISTRAR MOVIMIENTO</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Movimientos recientes</h3></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA</th><th>ARTÍCULO</th><th>TIPO</th><th>CANTIDAD</th><th>RESPONSABLE</th><th>OBSERVACIONES</th></tr></thead><tbody id="inventoryMovementRows"></tbody></table></div></div></section>
+<section class="view" id="cashboxesView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">CONTROL DE EFECTIVO</p><h2>Cajas y responsables</h2><p class="screen-description">Consulta cajas abiertas, responsables asignados y cortes.</p></div><a class="button button-primary" href="./caja.html">IR A OPERACIÓN DE CAJA</a></div>
+<div class="summary-grid"><article class="summary-card"><span class="summary-label">CAJAS REGISTRADAS</span><strong id="cashboxCount">0</strong><small>En el panel</small></article><article class="summary-card"><span class="summary-label">CAJAS ABIERTAS</span><strong id="cashboxOpenCount">0</strong><small>Sesiones activas</small></article><article class="summary-card"><span class="summary-label">FONDO INICIAL</span><strong id="cashboxOpeningTotal">$0.00</strong><small>En cajas abiertas</small></article></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Abrir caja / asignar responsable</h3><p>Registra la sesión y el fondo inicial.</p></div></div><form class="data-form" id="cashboxForm"><label>Nombre de caja<input name="name" required placeholder="Ej. Caja principal"></label><label>Responsable<select name="employee" id="cashboxEmployee" required></select></label><label>Fondo inicial<input name="opening" type="number" min="0" step=".01" required value="0"></label><button class="button button-primary" type="submit">ABRIR CAJA</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Registro de cajas</h3><p>Consulta estado, responsable y sesión.</p></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>CAJA</th><th>RESPONSABLE</th><th>APERTURA</th><th>FONDO INICIAL</th><th>ESTADO</th><th>CIERRE</th></tr></thead><tbody id="cashboxRows"></tbody></table></div></div></section>
+<section class="view" id="cashsalesView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">REVISIÓN DE INGRESOS</p><h2>Ventas por caja</h2><p class="screen-description">Revisa operaciones agrupadas por caja, responsable y forma de pago.</p></div></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Registrar venta para consulta</h3><p>Asocia la operación a una caja y a su responsable.</p></div></div><form class="data-form" id="cashSaleForm"><label>Caja<select name="cashbox" id="saleCashbox" required></select></label><label>Folio<input name="folio" required></label><label>Forma de pago<select name="method"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></label><label>Importe<input name="total" type="number" min=".01" step=".01" required></label><label>Detalle<input name="detail" placeholder="Concepto / referencia"></label><button class="button button-primary" type="submit">REGISTRAR VENTA</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Consulta de ventas</h3><p>Filtra por caja y forma de pago.</p></div><div class="data-filters"><select id="salesCashboxFilter"><option value="">Todas las cajas</option></select><select id="salesMethodFilter"><option value="">Todos los pagos</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div></div>
+<div class="summary-grid compact"><article class="summary-card"><span class="summary-label">VENTAS FILTRADAS</span><strong id="cashSalesTotal">$0.00</strong><small>Importe acumulado</small></article><article class="summary-card"><span class="summary-label">OPERACIONES</span><strong id="cashSalesCount">0</strong><small>Registros encontrados</small></article></div>
+<div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA</th><th>FOLIO</th><th>CAJA</th><th>RESPONSABLE</th><th>PAGO</th><th>DETALLE</th><th>TOTAL</th></tr></thead><tbody id="cashSalesRows"></tbody></table></div></div></section>
+</main></section></div>
+</body></html>
