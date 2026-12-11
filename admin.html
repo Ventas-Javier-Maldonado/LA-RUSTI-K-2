@@ -39,6 +39,24 @@
 .product-editor .photo-preview{max-width:180px;max-height:150px;object-fit:cover}
 @media(max-width:720px){.menu-admin-grid{grid-template-columns:1fr}.menu-admin-card{grid-template-columns:104px minmax(0,1fr)}.menu-admin-card img,.menu-admin-no-photo{width:104px;min-height:124px}.product-editor{inset:0;width:100%;max-height:100vh;height:100vh;margin:0;border-radius:0;padding:18px}.product-editor:before{display:none}}
 
+
+.menu-admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.menu-admin-card{min-width:0;overflow:hidden;background:linear-gradient(145deg,rgba(10,20,29,.97),rgba(3,10,15,.94));border:1px solid var(--line);border-radius:var(--radio,12px);box-shadow:var(--sombra,0 10px 28px rgba(0,0,0,.24));transition:.22s ease}
+.menu-admin-card:hover{transform:translateY(-3px);border-color:rgba(242,195,0,.55)}
+.menu-admin-open{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.menu-admin-card .food-photo,.menu-admin-no-photo{display:block;width:100%;aspect-ratio:1.55/1;min-height:0;object-fit:cover;background:#0b151e}
+.menu-admin-no-photo{display:grid;place-items:center;color:var(--muted);font-size:11px}
+.menu-admin-card .food-info{padding:15px}
+.menu-admin-card .food-name{color:var(--yellow);font-size:1.35rem;font-weight:700;line-height:1.05;text-transform:uppercase}
+.menu-admin-card .food-desc{min-height:2.5em;margin:7px 0 12px;color:#e4e5e7;font-size:.9rem;line-height:1.35}
+.menu-admin-card .food-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.menu-admin-card .price{color:white;font-size:1.35rem;font-weight:600}
+.menu-admin-edit-label{padding:8px 10px;border-radius:8px;background:var(--blue);color:#fff;font-size:10px;font-weight:700}
+.menu-admin-product-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 15px 13px}
+.menu-admin-product-tools button{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#142633;color:#e9eef2;font-size:10px;cursor:pointer}
+@media(max-width:980px){.menu-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.menu-admin-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -152,7 +170,7 @@ function renderProducts(){
  const q=$("productSearch").value.trim().toLowerCase(),cat=$("productFilter").value;
  const filtered=products.filter(p=>(!cat||p.section===cat)&&[p.name,p.description,p.section].join(" ").toLowerCase().includes(q));
  const groups=categories.filter(c=>c.active&&(!cat||c.id===cat)).map(c=>({category:c,items:filtered.filter(p=>p.section===c.id)})).filter(g=>g.items.length);
- $("productList").innerHTML=groups.length?groups.map(g=>'<section class="menu-admin-section"><div class="menu-admin-section-head"><div><span>SECCIÓN DEL MENÚ</span><h3>'+safe(g.category.name)+'</h3></div><small>'+g.items.length+' platillos</small></div><div class="menu-admin-grid">'+g.items.map(p=>'<article class="menu-admin-card" tabindex="0" role="button" data-edit-product="'+safe(p.id)+'" aria-label="Editar '+safe(p.name)+'">'+(p.image?'<img src="'+safe(p.image)+'" alt="'+safe(p.name)+'">':'<div class="menu-admin-no-photo">SIN FOTOGRAFÍA</div>')+'<div class="menu-admin-card-body"><h4>'+safe(p.name)+'</h4><p>'+safe(p.description||"Sin descripción")+'</p><strong>'+money(p.price)+'</strong><div class="menu-admin-card-foot"><span class="tag '+(p.active===false?"off":"")+'">'+(p.active===false?"Oculto":"Publicado")+'</span><button type="button" data-toggle-product="'+safe(p.id)+'" class="'+(p.active===false?"off":"")+'">'+(p.active===false?"PUBLICAR":"OCULTAR")+'</button></div></div></article>').join("")+'</div></section>').join(""):'<div class="empty">No hay platillos en esta sección.</div>';
+ $("productList").innerHTML=groups.length?groups.map(g=>'<section class="menu-admin-section"><div class="menu-admin-section-head"><div><span>SECCIÓN DEL MENÚ</span><h3>'+safe(g.category.name)+'</h3></div><small>'+g.items.length+' platillos</small></div><div class="menu-admin-grid">'+g.items.map(p=>'<article class="menu-admin-card"><button type="button" class="menu-admin-open" data-edit-product="'+safe(p.id)+'" aria-label="Editar '+safe(p.name)+'">'+(p.image?'<img class="food-photo" src="'+safe(p.image)+'" alt="'+safe(p.name)+'">':'<div class="menu-admin-no-photo">SIN FOTOGRAFÍA</div>')+'<div class="food-info"><div class="food-name">'+safe(p.name)+'</div><div class="food-desc">'+safe(p.description||"")+'</div><div class="food-bottom"><span class="price">'+money(p.price)+'</span><span class="menu-admin-edit-label">EDITAR FICHA</span></div></div></button><div class="menu-admin-product-tools"><span class="tag '+(p.active===false?"off":"")+'">'+(p.active===false?"Oculto":"Publicado")+'</span><button type="button" data-toggle-product="'+safe(p.id)+'">'+(p.active===false?"PUBLICAR":"OCULTAR")+'</button></div></article>').join("")+'</div></section>').join(""):'<div class="empty">No hay platillos en esta sección.</div>';
 }
 function renderRecipes(){const q=$("recipeSearch").value.toLowerCase();const arr=recipes.filter(r=>{const p=products.find(x=>x.id===r.productId);return (p?.name||"").toLowerCase().includes(q)});$("recipeRows").innerHTML=arr.length?arr.map(r=>{const p=products.find(x=>x.id===r.productId);return '<tr><td>'+safe(p?.name||"Platillo eliminado")+'</td><td>'+safe(r.yield||"—")+'</td><td>'+r.ingredients.length+' ingredientes</td><td>'+safe((r.steps||"").slice(0,70))+'</td><td><div class="rowactions"><button data-edit-recipe="'+safe(r.id)+'">EDITAR</button><button class="remove" data-delete-recipe="'+safe(r.id)+'">ELIMINAR</button></div></td></tr>'}).join(""):'<tr><td colspan="5" class="empty">No hay recetas registradas.</td></tr>'}
 function renderCategories(){$("categoryRows").innerHTML=categories.map(c=>'<tr><td>'+safe(c.name)+'</td><td>'+safe(c.id)+'</td><td>'+products.filter(p=>p.section===c.id).length+'</td><td><span class="tag '+(!c.active?"off":"")+'">'+(c.active?"Activa":"Oculta")+'</span></td><td><div class="rowactions"><button data-toggle-category="'+safe(c.id)+'">'+(c.active?"OCULTAR":"ACTIVAR")+'</button><button class="remove" data-delete-category="'+safe(c.id)+'">ELIMINAR</button></div></td></tr>').join("")}
