@@ -45,7 +45,7 @@ async function rpc(name,args){
 }
 async function loadData(){
   const results=await Promise.all([
-    runQuery(db.from("bd_empleados").select("id,nombre,telefono,correo,puesto,activo,created_at").order("nombre")),
+    runQuery(db.from("bd_empleados").select("id,nombre,telefono,correo,puesto,activo,auth_user_id,created_at").order("nombre")),
     runQuery(db.from("bd_categorias").select("id,nombre,activa").eq("activa",true).order("nombre")),
     runQuery(db.from("bd_articulos").select("id,nombre,unidad,precio,categoria_id,disponible,controla_inventario").order("nombre")),
     runQuery(db.from("bd_existencias").select("articulo_id,almacen_id,cantidad,minimo,updated_at")),
