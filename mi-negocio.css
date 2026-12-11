@@ -289,6 +289,10 @@ input:focus { border-color: var(--blue); }
 .data-status { display: inline-flex; padding: 4px 8px; border-radius: 20px; background: rgba(45,114,173,.15); color: #9bc9ed; font-size: 10px; white-space: nowrap; }
 .data-status.low, .data-status.cancelled { background: rgba(217,83,79,.13); color: #ffaaa6; }
 .data-status.done { background: rgba(54,179,126,.13); color: #8ce2ba; }
+.data-form[aria-busy="true"] {
+  opacity: .7;
+  pointer-events: none;
+}
 .data-form { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: end; gap: 12px; }
 .data-form label { display: grid; gap: 6px; color: #9eabb4; font-size: 10px; }
 .data-form .button { min-height: 39px; padding: 9px 13px; font-size: 10px; }
