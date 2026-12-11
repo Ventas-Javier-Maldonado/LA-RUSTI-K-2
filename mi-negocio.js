@@ -83,8 +83,12 @@
     }
     const memberships = Array.isArray(result.data) ? result.data : [];
     const member = memberships.find(function (item) {
-      const name = String(item.nombre_comercial || "").toUpperCase();
-      return name.includes("BURGER 2") || name.includes("BURGER2");
+      const name = String(item.nombre_comercial || "")
+        .normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "");
+      return name.includes("BURGER2") || name.includes("BURGUER2");
     });
     if (!member) {
       showLogin();
