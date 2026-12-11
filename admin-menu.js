@@ -194,7 +194,9 @@ async function loadCatalog(){
     state.permissions.has("inventario.gestionar")
       ?run(db.from("bd_recetas").select("id,articulo_final_id,rendimiento,unidad_rendimiento,instrucciones,activa,updated_at").order("updated_at",{ascending:false}))
       :Promise.resolve([]),
-    run(db.from("bd_negocio_publico").select("*").eq("id",1).single())
+    (state.permissions.has("negocio.leer")||state.permissions.has("negocio.configurar"))
+      ?run(db.from("bd_negocio_publico").select("*").eq("id",1).single())
+      :Promise.resolve(null)
   ]);
   state.categories=categories;
   state.articles=articles;
