@@ -335,3 +335,33 @@ body {
     width: 100%;
   }
 }
+
+/* Navegación principal persistente del panel */
+.employee-workspace{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}
+.employee-content{min-width:0}
+.employee-topbar{max-width:none}
+.employee-main{width:min(100% - 48px,1370px)}
+
+.bd-main-sidebar{position:sticky;top:0;height:100vh;min-height:100vh;padding:22px 13px 16px;background:rgba(7,16,25,.98);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:5px;overflow-y:auto;z-index:10}
+.bd-main-brand{display:flex;align-items:center;gap:10px;padding:2px 5px 23px;color:var(--text);text-decoration:none}
+.bd-main-logo{width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:var(--yellow);color:#111;display:grid;place-items:center;font:24px 'Bebas Neue',Arial,sans-serif}
+.bd-main-brand strong,.bd-main-brand small{display:block}.bd-main-brand strong{font-size:14px}.bd-main-brand small{margin-top:3px;color:var(--muted);font-size:9px;letter-spacing:1.3px}
+.bd-main-label{padding:8px 9px;color:#71818d;font-size:9px;letter-spacing:1.5px}
+.bd-main-links{display:grid;gap:4px}
+.bd-main-links a{display:flex;align-items:center;gap:9px;min-height:40px;padding:9px 10px;border-radius:8px;color:#aebbc4;text-decoration:none;font-size:12px;line-height:1.25}
+.bd-main-links a span{width:19px;flex:0 0 19px;color:var(--yellow);text-align:center;font-size:15px}
+.bd-main-links a:hover,.bd-main-links a.active{background:rgba(45,114,173,.19);color:#fff}
+.bd-main-links a.active{box-shadow:inset 3px 0 var(--yellow)}
+.bd-main-bottom{margin-top:auto;padding-top:13px;border-top:1px solid var(--line)}
+.bd-main-bottom a{display:block;padding:10px 8px;border-radius:8px;color:var(--yellow);text-decoration:none;font-size:11px}
+.bd-main-bottom a:hover{background:rgba(242,195,0,.09)}
+@media(max-width:900px){
+ .bd-main-sidebar{position:relative;top:auto;height:auto;min-height:0;padding:10px 12px;display:block;overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+ .bd-main-brand{padding:0 3px 8px}.bd-main-logo{width:33px;height:33px;flex-basis:33px;font-size:20px}
+ .bd-main-label{display:none}.bd-main-links{display:flex;gap:5px;overflow-x:auto;padding:3px 0 6px}
+ .bd-main-links a{flex:0 0 auto;min-height:34px;padding:8px 10px;white-space:nowrap;font-size:11px}
+ .bd-main-bottom{margin-top:3px;padding-top:5px}.bd-main-bottom a{display:inline-block;padding:6px 8px}
+}
+
+@media(max-width:900px){.employee-workspace{grid-template-columns:1fr}.employee-content{min-width:0}.employee-topbar{max-width:1440px}}
+@media(max-width:600px){.employee-main{width:calc(100% - 28px)}}
