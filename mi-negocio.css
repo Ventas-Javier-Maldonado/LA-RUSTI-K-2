@@ -263,3 +263,8 @@ input:focus { border-color: var(--blue); }
   .welcome-symbol { display: none; }
   .login-card { padding: 25px; }
 }
+
+.password-field{position:relative;display:flex;align-items:center;width:100%;}
+.password-field input{padding-right:82px;}
+.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:66px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#10212c;color:var(--text);font-size:11px;cursor:pointer;}
+.password-toggle:focus-visible{outline:2px solid var(--yellow);outline-offset:2px;}
