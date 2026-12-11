@@ -142,6 +142,12 @@ async function loadPublicMenu(){
   }
   WHATSAPP=String(business.whatsapp||"").replace(/\D/g,"");
   pricesVisible=business.mostrar_precios!==false;
+  if(business.catalogo_publico===false){
+    setNotice("El catálogo está temporalmente fuera de servicio. Contacta directamente al negocio.",false);
+    $("menu").innerHTML='<div class="catalog-loading">El menú no está disponible en este momento. Vuelve a consultar más tarde.</div>';
+    document.querySelectorAll(".cart-pill").forEach(button=>button.hidden=true);
+    return;
+  }
   document.title=(business.nombre_comercial||business.nombre||"LA RUSTI-K")+" | Menú";
   const tagline=document.querySelector(".tagline");
   if(tagline)tagline.textContent=business.descripcion_publica||"FOOD CON ACTITUD";
