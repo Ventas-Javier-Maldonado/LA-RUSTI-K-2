@@ -242,6 +242,15 @@ function selectedOpenCashSession(id){
   if(!session) throw new Error("Selecciona una sesión de caja abierta.");
   return session;
 }
+function lockForm(form){
+  if(form.dataset.submitting==="true")return null;
+  form.dataset.submitting="true";
+  form.setAttribute("aria-busy","true");
+  return ()=>{
+    form.dataset.submitting="false";
+    form.removeAttribute("aria-busy");
+  };
+}
 function bindEvents(){
   $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault();
@@ -271,13 +280,13 @@ function bindEvents(){
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
 
       const {error}=await db.from("bd_empleados").insert({nombre:requireText(v.name,"nombre"),telefono:v.phone.trim()||null,correo:v.email.trim()||null,puesto:v.role,creado_por:currentUser.id});
       if(error)throw error;
-      e.currentTarget.reset();await refresh();show("employees");
-    }catch(error){fail(error)}
+      form.reset();await refresh();show("employees");
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("employeeRows").addEventListener("click",async e=>{
     const b=e.target.closest("[data-employee-toggle]");if(!b)return;
@@ -293,7 +302,7 @@ function bindEvents(){
   $("historyFilter").addEventListener("change",renderHistory);
   $("tableSearch").addEventListener("input",renderTables);
   $("tableForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
 
       const {data:operationalSession,error:sessionError}=await db.from("bd_sesiones_operativas").select("id,area_qr_id").eq("usuario_id",currentUser.id).eq("estado","abierta").gt("inicio",new Date(Date.now()-24*60*60*1000).toISOString()).maybeSingle();
@@ -315,8 +324,8 @@ function bindEvents(){
       }else if(!mesa.activa)throw new Error("Esta mesa está inactiva. Actívala antes de abrir una cuenta.");
       else if(mesa.estado!=="disponible")throw new Error("Esa mesa ya está ocupada o reservada.");
       const id=await rpc("bd_abrir_cuenta_panel",{p_mesa_id:mesa.id,p_nombre:(v.customer.trim()||label),p_total:0,p_responsable_empleado_id:v.employee||null});
-      e.currentTarget.reset();await refresh();show("tables");openAccountWorkspace(id);
-    }catch(error){fail(error)}
+      form.reset();await refresh();show("tables");openAccountWorkspace(id);
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("tableRows").addEventListener("click",async e=>{
     const open=e.target.closest("[data-account-open]");
@@ -334,7 +343,7 @@ function bindEvents(){
   });
   $("closeAccountWorkspace").addEventListener("click",()=>{state.selectedAccountId=null;renderAccountWorkspace();});
   $("accountItemForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
       const account=state.tables.find(t=>t.id===state.selectedAccountId&&t.estado==="abierta");
       if(!account)throw new Error("Selecciona una cuenta abierta.");
@@ -343,11 +352,11 @@ function bindEvents(){
       const quantity=Number(v.quantity);
       if(!Number.isFinite(quantity)||quantity<=0)throw new Error("La cantidad debe ser mayor que cero.");
       await rpc("bd_agregar_articulo_cuenta",{p_cuenta_id:account.id,p_articulo_id:article.id,p_cantidad:quantity,p_notas:v.notes.trim()||null});
-      e.currentTarget.reset();await refresh();state.selectedAccountId=account.id;renderAccountWorkspace();
-    }catch(error){fail(error)}
+      form.reset();await refresh();state.selectedAccountId=account.id;renderAccountWorkspace();
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("accountPaymentForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
       const account=state.tables.find(t=>t.id===state.selectedAccountId&&t.estado==="abierta");
       if(!account)throw new Error("Selecciona una cuenta abierta.");
@@ -362,18 +371,18 @@ function bindEvents(){
       const method=v.method;
       if(!["efectivo","tarjeta","transferencia","otro"].includes(method))throw new Error("Forma de pago no válida.");
       await rpc("bd_cobrar_cuenta",{p_cuenta_id:account.id,p_pagos:[{metodo:method,monto:Number(total.toFixed(2)),referencia:v.reference.trim()||null}],p_almacen_id:warehouse?.id||null,p_sesion_caja_id:session.id,p_descuento:0,p_impuestos:0});
-      state.selectedAccountId=null;e.currentTarget.reset();await refresh();
+      state.selectedAccountId=null;form.reset();await refresh();
       notify("Cuenta cobrada correctamente. La venta, el pago y el inventario quedaron registrados.");
-    }catch(error){fail(error)}
+    }catch(error){fail(error)}finally{unlock()}
   });
 $("inventorySearch").addEventListener("input",renderInventory);
   $("inventoryItemForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
 
       await rpc("bd_crear_articulo_inventario_panel",{p_nombre:requireText(v.name,"artículo"),p_categoria:v.category.trim()||null,p_unidad:requireText(v.unit,"unidad"),p_stock_inicial:Number(v.stock||0),p_minimo:Number(v.min||0)});
-      e.currentTarget.reset();await refresh();show("inventory");
-    }catch(error){fail(error)}
+      form.reset();await refresh();show("inventory");
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("inventoryRows").addEventListener("click",async e=>{
     const toggle=e.target.closest("[data-inventory-toggle]");
@@ -397,7 +406,7 @@ $("inventorySearch").addEventListener("input",renderInventory);
     }catch(error){fail(error)}
   });
   $("inventoryMovementForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
 
       const item=state.inventory.find(x=>x.id===v.item);
@@ -411,11 +420,11 @@ $("inventorySearch").addEventListener("input",renderInventory);
         p_almacen_destino_id:v.type==="Entrada"?warehouse:null,
         p_observaciones:v.notes.trim()||null,p_costo_unitario:null
       });
-      e.currentTarget.reset();await refresh();
-    }catch(error){fail(error)}
+      form.reset();await refresh();
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("cashboxForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
 
       const employee=state.employees.find(x=>x.id===v.employee&&x.activo);
@@ -425,8 +434,8 @@ $("inventorySearch").addEventListener("input",renderInventory);
       const amount=Number(v.opening);
       if(!Number.isFinite(amount)||amount<0)throw new Error("Fondo inicial no válido.");
       await rpc("bd_abrir_caja_panel",{p_caja_id:cashbox.id,p_fondo_inicial:amount,p_responsable_empleado_id:employee.id});
-      e.currentTarget.reset();await refresh();
-    }catch(error){fail(error)}
+      form.reset();await refresh();
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("cashboxRows").addEventListener("click",async e=>{
     const b=e.target.closest("[data-cash-close]");if(!b)return;
@@ -442,15 +451,15 @@ $("inventorySearch").addEventListener("input",renderInventory);
     }catch(error){fail(error)}
   });
   $("cashSaleForm").addEventListener("submit",async e=>{
-    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
 
       const session=selectedOpenCashSession(v.cashbox);
       const total=Number(v.total);
       if(!Number.isFinite(total)||total<=0)throw new Error("El importe debe ser mayor que cero.");
       await rpc("bd_registrar_venta_simple",{p_folio:requireText(v.folio,"folio"),p_sesion_caja_id:session.id,p_metodo:v.method,p_total:total,p_detalle:v.detail.trim()||null});
-      e.currentTarget.reset();await refresh();
-    }catch(error){fail(error)}
+      form.reset();await refresh();
+    }catch(error){fail(error)}finally{unlock()}
   });
   $("salesCashboxFilter").addEventListener("change",renderCashSales);
   $("salesMethodFilter").addEventListener("change",renderCashSales);
