@@ -1,0 +1,431 @@
+/* LA RUSTI-K · MENÚ PÚBLICO Y PEDIDOS */
+(function(){
+"use strict";
+
+const SUPABASE_URL="https://ofrhornuybsxqtmlmuqw.supabase.co";
+const SUPABASE_KEY="sb_publishable_f6wYBCnKGo4eKRZWqNSm4Q_2T9zdG8u";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let WHATSAPP="";
+let pricesVisible=true;
+let cart=[];
+let products=[];
+let categories=[];
+let promotions=[];
+let business=null;
+let currentTrackingToken=null;
+let orderAttemptKey=null;
+let submitting=false;
+let waFallbackUrl="";
+
+const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const money=value=>"$"+Number(value||0).toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
+const imageURL=path=>{
+  if(!path)return "";
+  if(/^https?:\/\//i.test(path))return path;
+  if(path.startsWith("images/")||path.startsWith("./images/"))return "./"+path.replace(/^\.\//,"");
+  return db.storage.from("bd-publico").getPublicUrl(path).data.publicUrl;
+};
+function toast(text){
+  const el=$("toast");
+  if(!el)return;
+  el.textContent=text;
+  el.classList.add("show");
+  clearTimeout(window.rustikToastTimer);
+  window.rustikToastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+async function query(request){
+  const {data,error}=await request;
+  if(error)throw error;
+  return data;
+}
+function setNotice(text,isError=false){
+  const el=$("publicNotice");
+  if(!el)return;
+  el.textContent=text||"";
+  el.classList.toggle("hidden",!text);
+  el.classList.toggle("notice-error",!!text&&isError);
+}
+function renderPromotions(){
+  const section=document.querySelector(".promos-section");
+  const grid=$("publicPromotions");
+  if(!section||!grid)return;
+  if(!business?.mostrar_promociones||!promotions.length){
+    section.classList.add("hidden");
+    return;
+  }
+  section.classList.remove("hidden");
+  grid.innerHTML=promotions.map(promo=>{
+    const image=promo.imagen_path?'<img class="promo-photo" src="'+escapeHTML(imageURL(promo.imagen_path))+'" alt="'+escapeHTML(promo.nombre)+'" loading="lazy" onerror="this.style.display=\'none\'">':"";
+    return '<article class="promo-card">'+image+
+      '<div class="promo-day">'+escapeHTML(promo.etiqueta||"PROMOCIÓN")+'</div>'+
+      '<div class="promo-text">'+escapeHTML(promo.nombre)+'<br>'+escapeHTML(promo.descripcion||"")+'</div>'+
+    '</article>';
+  }).join("");
+}
+function productCard(product){
+  const image=product.imagen_path?'<img class="food-photo" loading="lazy" src="'+escapeHTML(imageURL(product.imagen_path))+'" alt="'+escapeHTML(product.nombre)+'" onerror="this.classList.add(\'is-missing\')">':"";
+  const price=pricesVisible&&product.precio!==null?'<span class="price">'+money(product.precio)+'</span>':'<span class="price">Consultar</span>';
+  const item={
+    id:product.id,
+    name:product.nombre,
+    price:pricesVisible&&product.precio!==null?Number(product.precio):null,
+    desc:product.descripcion||"",
+    img:product.imagen_path?imageURL(product.imagen_path):""
+  };
+  const cardClass=product.imagen_path?"menu-card":"menu-card catalog-simple-card";
+  return '<article class="'+cardClass+'">'+image+
+    '<div class="food-info">'+
+      '<div class="food-name">'+escapeHTML(product.nombre)+'</div>'+
+      '<div class="food-desc">'+escapeHTML(product.descripcion||"")+'</div>'+
+      '<div class="food-bottom">'+price+
+        '<button class="add-btn" type="button" data-add-item="'+escapeHTML(JSON.stringify(item))+'">+ Agregar</button>'+
+      '</div>'+
+    '</div></article>';
+}
+function renderFood(){
+  const root=$("catalogSections");
+  if(!root)return;
+  const visibleProducts=products.filter(product=>product.disponible!==false);
+  const grouped=categories.filter(category=>category.activa!==false).map(category=>({
+    category,
+    items:visibleProducts.filter(product=>product.categoria_id===category.id)
+      .sort((a,b)=>(a.orden||0)-(b.orden||0)||a.nombre.localeCompare(b.nombre,"es"))
+  })).filter(group=>group.items.length);
+  if(!grouped.length){
+    root.innerHTML='<div class="catalog-loading">El menú se está actualizando. Vuelve a consultar en unos momentos.</div>';
+    return;
+  }
+  root.innerHTML=grouped.map(group=>{
+    const category=group.category;
+    const code=String(category.codigo||"").toUpperCase();
+    const heading=category.nombre;
+    const cards=group.items.map(productCard).join("");
+    const burgerNote=category.codigo==="burgers"?'<div class="note"><strong>TODAS INCLUYEN 200 g. DE PAPA A ELEGIR:</strong><br>Papa ahumada gajo o papa a la francesa.<br><span style="color:#f2c300">★ Sal con ajo &nbsp; ★ Sal/pimienta limón &nbsp; ★ O natural con sal de la bahía</span></div>':"";
+    return '<section class="catalog-category">'+
+      '<div class="section-title"><span>'+escapeHTML(code||"MENÚ")+'</span><h2>'+escapeHTML(heading)+'</h2></div>'+
+      '<div class="menu-grid">'+cards+'</div>'+burgerNote+
+    '</section>';
+  }).join("");
+}
+async function loadPublicMenu(){
+  setNotice("Conectando con el menú de LA RUSTI-K...");
+  const [businessRows,categoryRows,productRows,promoRows]=await Promise.all([
+    query(db.from("bd_negocio_publico").select("*").eq("id",1).limit(1)),
+    query(db.from("bd_categorias_publicas").select("id,codigo,nombre,descripcion,orden,activa").order("orden").order("nombre")),
+    query(db.from("bd_menu_publico").select("id,categoria_id,categoria,categoria_codigo,nombre,descripcion,tipo,unidad,precio,imagen_path,orden").order("orden").order("nombre")),
+    query(db.from("bd_promociones_publicas").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,etiqueta,imagen_path,orden").order("orden").order("nombre"))
+  ]);
+  business=businessRows?.[0]||null;
+  categories=categoryRows||[];
+  products=productRows||[];
+  promotions=promoRows||[];
+  if(!business){
+    setNotice("El menú no está disponible en este momento. Intenta más tarde.",true);
+    $("catalogSections").innerHTML="";
+    return;
+  }
+  WHATSAPP=String(business.whatsapp||"").replace(/\D/g,"");
+  pricesVisible=business.mostrar_precios!==false;
+  document.title=(business.nombre_comercial||business.nombre||"LA RUSTI-K")+" | Menú";
+  const tagline=document.querySelector(".tagline");
+  if(tagline)tagline.textContent=business.descripcion_publica||"FOOD CON ACTITUD";
+  const fallback=document.querySelector(".brand-fallback .name");
+  if(fallback)fallback.textContent=business.nombre_comercial||business.nombre||"LA RUSTI-K";
+  if(business.logo_path){
+    const logo=document.querySelector(".site-header .logo");
+    if(logo)logo.src=imageURL(business.logo_path);
+  }
+  renderPromotions();
+  renderFood();
+  if(business.aviso_publico)setNotice(business.aviso_publico,false);
+  else setNotice("",false);
+  updateCart();
+}
+function renderCart(){
+  const count=cart.reduce((sum,item)=>sum+item.qty,0);
+  $("cartCount").textContent=count;
+  const items=$("cartItems");
+  const empty=$("emptyCart");
+  const form=$("orderForm");
+  const receipt=$("orderReceipt");
+  if(!cart.length){
+    items.innerHTML="";
+    empty.classList.toggle("hidden",!receipt.classList.contains("hidden"));
+    form.classList.add("hidden");
+    $("cartTotalWrap").hidden=!pricesVisible;
+    return;
+  }
+  receipt.classList.add("hidden");
+  empty.classList.add("hidden");
+  form.classList.remove("hidden");
+  $("cartTotalWrap").hidden=!pricesVisible;
+  items.innerHTML=cart.map((item,index)=>{
+    const priceLine=pricesVisible&&item.price!==null?'<p>'+money(item.price)+' c/u</p>':'<p>Precio por confirmar</p>';
+    const image=item.img?'<img class="cart-thumb" src="'+escapeHTML(item.img)+'" alt="'+escapeHTML(item.name)+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">':'<div class="cart-thumb"></div>';
+    const lineTotal=pricesVisible&&item.price!==null?'<strong>'+money(item.price*item.qty)+'</strong>':'<strong></strong>';
+    return '<div class="cart-item">'+image+'<div><h4>'+escapeHTML(item.name)+'</h4>'+priceLine+
+      '<div class="qty"><button type="button" aria-label="Disminuir cantidad" onclick="changeQty('+index+',-1)">−</button><strong>'+item.qty+'</strong><button type="button" aria-label="Aumentar cantidad" onclick="changeQty('+index+',1)">+</button><button type="button" class="remove" onclick="removeItem('+index+')">Eliminar</button></div>'+
+    '</div>'+lineTotal+'</div>';
+  }).join("");
+  if(pricesVisible){
+    $("cartTotal").textContent=money(cart.reduce((sum,item)=>sum+(item.price||0)*item.qty,0));
+  }
+}
+function updateCart(){renderCart()}
+function addToCart(item){
+  const id=String(item?.id||"");
+  const name=String(item?.name||"").trim();
+  const price=item?.price===null||item?.price===undefined?null:Number(item.price);
+  if(!id||!name||(price!==null&&(!Number.isFinite(price)||price<0))){
+    toast("No pudimos agregar ese artículo. Actualiza el menú.");
+    return;
+  }
+  const current=products.find(product=>product.id===id&&product.disponible!==false);
+  if(!current){
+    toast("Este artículo ya no está disponible. Actualiza el menú.");
+    return;
+  }
+  const found=cart.find(row=>row.id===id);
+  if(found)found.qty++;
+  else cart.push({id,name,price,desc:String(item.desc||""),img:String(item.img||""),qty:1});
+  orderAttemptKey=null;
+  $("orderReceipt").classList.add("hidden");
+  updateCart();
+  toast(name+" agregado al pedido");
+}
+function changeQty(index,delta){
+  if(!cart[index])return;
+  cart[index].qty+=delta;
+  if(cart[index].qty<=0)cart.splice(index,1);
+  orderAttemptKey=null;
+  updateCart();
+}
+function removeItem(index){
+  if(!cart[index])return;
+  cart.splice(index,1);
+  orderAttemptKey=null;
+  updateCart();
+}
+function openCart(){
+  $("drawer").classList.add("open");
+  document.body.style.overflow="hidden";
+  updateCart();
+}
+function closeCart(){
+  $("drawer").classList.remove("open");
+  document.body.style.overflow="";
+}
+function backdropClose(event){
+  if(event.target.id==="drawer")closeCart();
+}
+function scrollToMenu(){
+  $("menu").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function getOrderType(){
+  return document.querySelector('input[name="orderType"]:checked')?.value||"restaurant";
+}
+function changeOrderType(){
+  const type=getOrderType();
+  $("tableField").classList.toggle("hidden",type!=="restaurant");
+  $("addressField").classList.toggle("hidden",type!=="delivery");
+  $("phoneField").classList.toggle("hidden",type==="restaurant");
+  $("tableNumber").required=type==="restaurant";
+  $("address").required=type==="delivery";
+  $("phone").required=type!=="restaurant";
+}
+function orderMessage(order,details,customer){
+  const type=getOrderType();
+  const labels={restaurant:"EN RESTAURANTE",pickup:"PARA RECOGER",delivery:"A DOMICILIO"};
+  const table=$("tableNumber").value.trim();
+  const address=$("address").value.trim();
+  const phone=$("phone").value.trim();
+  const payment=$("payment").value;
+  const observations=$("observations").value.trim();
+  let message="*NUEVO PEDIDO - "+(business?.nombre_comercial||"LA RUSTI-K")+"*\n";
+  message+="*Folio:* "+order.folio+"\n";
+  message+="*Modalidad:* "+labels[type]+"\n";
+  message+="*Nombre:* "+customer.nombre+"\n";
+  if(type==="restaurant")message+="*Mesa:* "+table+"\n";
+  if(type==="delivery")message+="*Domicilio:* "+address+"\n";
+  if(type!=="restaurant")message+="*Teléfono:* "+phone+"\n";
+  message+="*Pago preferido:* "+payment+"\n\n*PEDIDO:*\n";
+  details.forEach(item=>{message+="• "+item.cantidad+" × "+item.nombre_articulo+"\n"});
+  if(pricesVisible&&order.total!==null&&order.total!==undefined)message+="\n*TOTAL:* "+money(order.total)+"\n";
+  if(observations)message+="\n*Observaciones:* "+observations+"\n";
+  message+="\nGracias.";
+  return message;
+}
+function showReceipt(order,waUrl){
+  $("receiptFolio").textContent="Folio: "+order.folio;
+  $("receiptMessage").textContent="Tu pedido quedó guardado. El negocio recibirá la solicitud por WhatsApp si el enlace se abre correctamente.";
+  $("trackingResult").textContent="";
+  $("waFallback").classList.add("hidden");
+  if(waUrl){
+    $("waFallback").href=waUrl;
+    $("waFallback").classList.remove("hidden");
+  }
+  currentTrackingToken=order.tracking_token;
+  $("orderReceipt").classList.remove("hidden");
+  $("emptyCart").classList.add("hidden");
+}
+async function sendWhatsApp(){
+  if(submitting||!cart.length)return;
+  const type=getOrderType();
+  const customerName=$("customerName").value.trim();
+  const table=$("tableNumber").value.trim();
+  const address=$("address").value.trim();
+  const phone=$("phone").value.trim();
+  const phoneDigits=phone.replace(/\D/g,"");
+  const payment=$("payment").value;
+  const observations=$("observations").value.trim();
+  if(customerName.length<2||customerName.length>80){toast("Escribe tu nombre completo.");$("customerName").focus();return;}
+  if(type==="restaurant"&&!table){toast("Indica el número de mesa.");$("tableNumber").focus();return;}
+  if(type==="delivery"&&address.length<8){toast("Escribe el domicilio completo.");$("address").focus();return;}
+  if(type!=="restaurant"&&(phoneDigits.length<10||phoneDigits.length>15)){toast("Indica un teléfono válido de 10 a 15 dígitos.");$("phone").focus();return;}
+  if(!payment){toast("Selecciona el tipo de pago preferido.");$("payment").focus();return;}
+  if(observations.length>500){toast("Las observaciones son demasiado largas.");return;}
+  if(!WHATSAPP){toast("El negocio todavía no configuró el WhatsApp de pedidos. Contacta al establecimiento.");return;}
+  if(cart.some(item=>!item.id||!Number.isInteger(item.qty)||item.qty<1)){toast("Revisa los artículos del pedido.");return;}
+  submitting=true;
+  const button=$("sendOrderBtn");
+  button.disabled=true;
+  button.textContent="REGISTRANDO PEDIDO...";
+  $("orderFeedback").textContent="Guardando tu pedido...";
+  const popup=window.open("about:blank","_blank");
+  if(popup)popup.opener=null;
+  try{
+    if(!orderAttemptKey)orderAttemptKey=crypto.randomUUID();
+    const notes=["Pago preferido: "+payment,observations].filter(Boolean).join(" · ");
+    const args={
+      p_cliente:{nombre:customerName,telefono:type==="restaurant"?"":phoneDigits},
+      p_tipo:type==="restaurant"?"mesa":type==="pickup"?"recoger":"domicilio",
+      p_detalles:cart.map(item=>({articulo_id:item.id,cantidad:item.qty})),
+      p_notas:notes,
+      p_mesa:table,
+      p_entrega:{direccion:type==="delivery"?address:"",referencias:""},
+      p_clave:orderAttemptKey,
+      p_sitio_web:$("orderWebsite").value.trim()
+    };
+    const order=await (async()=>{
+      const {data,error}=await db.rpc("bd_crear_pedido_publico",args);
+      if(error)throw error;
+      return data;
+    })();
+    if(!order?.pedido_id||!order?.folio||!order?.tracking_token)throw new Error("El pedido no devolvió su folio de confirmación. Contacta al negocio antes de volver a intentarlo.");
+    const details=cart.map(item=>({nombre_articulo:item.name,cantidad:item.qty}));
+    const waText=orderMessage(order,details,{nombre:customerName});
+    const waUrl="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(waText);
+    if(popup){
+      popup.location.href=waUrl;
+    }
+    showReceipt(order,popup?null:waUrl);
+    cart=[];
+    orderAttemptKey=null;
+    $("orderForm").reset();
+    changeOrderType();
+    updateCart();
+    $("orderReceipt").classList.remove("hidden");
+    if(order.total!==null&&order.total!==undefined&&pricesVisible){
+      $("receiptMessage").textContent="Tu pedido quedó registrado por "+money(order.total)+". Folio guardado y listo para seguimiento.";
+    }else{
+      $("receiptMessage").textContent="Tu pedido quedó registrado. El negocio confirmará el importe.";
+    }
+    $("orderFeedback").textContent="";
+    toast("Pedido registrado: "+order.folio);
+  }catch(error){
+    if(popup&&!popup.closed)popup.close();
+    console.error("No fue posible registrar el pedido",error);
+    $("orderFeedback").textContent=error.message||"No fue posible registrar el pedido. Intenta nuevamente.";
+    toast("No se pudo registrar el pedido.");
+  }finally{
+    submitting=false;
+    button.disabled=false;
+    button.textContent="REGISTRAR PEDIDO Y ENVIAR POR WHATSAPP";
+  }
+}
+async function trackOrder(){
+  if(!currentTrackingToken)return;
+  const result=$("trackingResult");
+  result.textContent="Consultando el estado del pedido...";
+  try{
+    const {data,error}=await db.rpc("bd_consultar_pedido_publico",{p_token:currentTrackingToken});
+    if(error)throw error;
+    const status={nuevo:"Recibido",aceptado:"Aceptado por el negocio",preparacion:"En preparación",listo:"Listo",entregado:"Entregado",cancelado:"Cancelado"};
+    const lines=(data.detalles||[]).map(item=>'<li>'+escapeHTML(item.cantidad)+' × '+escapeHTML(item.nombre)+'</li>').join("");
+    const total=data.total===null?"Importe por confirmar":money(data.total);
+    result.innerHTML='<p><strong>Estado:</strong> '+escapeHTML(status[data.estado]||data.estado)+'</p>'+
+      '<p><strong>Modalidad:</strong> '+escapeHTML(data.tipo)+'</p>'+
+      '<p><strong>Total:</strong> '+escapeHTML(total)+'</p>'+
+      '<ul>'+lines+'</ul>';
+  }catch(error){
+    console.error(error);
+    result.textContent=error.message||"No se pudo consultar el seguimiento.";
+  }
+}
+function registerServiceWorker(){
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("No se pudo registrar el modo sin conexión",error)));
+  }
+}
+function bindEvents(){
+  document.addEventListener("click",event=>{
+    const button=event.target.closest("[data-add-item]");
+    if(!button)return;
+    try{addToCart(JSON.parse(button.dataset.addItem))}
+    catch(error){console.error(error);toast("No se pudo agregar el artículo. Actualiza el menú.")}
+  });
+  $("trackOrderButton").addEventListener("click",trackOrder);
+  const music=$("bgMusic");
+  const musicButton=$("musicToggle");
+  if(music&&musicButton){
+    musicButton.addEventListener("click",async()=>{
+      try{
+        if(music.paused){await music.play();musicButton.textContent="🔊";musicButton.title="Pausar música"}
+        else{music.pause();musicButton.textContent="♫";musicButton.title="Activar música"}
+      }catch(error){toast("La música no se pudo reproducir en este dispositivo.")}
+    });
+  }
+  let deferredInstallPrompt=null;
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();
+    deferredInstallPrompt=event;
+    $("installBtn")?.classList.remove("hidden");
+  });
+  $("installBtn")?.addEventListener("click",async()=>{
+    if(!deferredInstallPrompt)return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt=null;
+    $("installBtn").classList.add("hidden");
+  });
+}
+window.escapeHTML=escapeHTML;
+window.money=money;
+window.scrollToMenu=scrollToMenu;
+window.openCart=openCart;
+window.closeCart=closeCart;
+window.backdropClose=backdropClose;
+window.changeOrderType=changeOrderType;
+window.addToCart=addToCart;
+window.changeQty=changeQty;
+window.removeItem=removeItem;
+window.sendWhatsApp=sendWhatsApp;
+window.trackOrder=trackOrder;
+async function start(){
+  bindEvents();
+  changeOrderType();
+  updateCart();
+  registerServiceWorker();
+  try{
+    await loadPublicMenu();
+  }catch(error){
+    console.error("No se pudo cargar el menú central",error);
+    setNotice("No se pudo conectar con el menú. Comprueba tu conexión e inténtalo de nuevo.",true);
+    $("catalogSections").innerHTML='<div class="catalog-loading">El menú no está disponible temporalmente. Intenta recargar la página.</div>';
+    const section=document.querySelector(".promos-section");
+    if(section)section.classList.add("hidden");
+  }
+}
+start();
+})();
