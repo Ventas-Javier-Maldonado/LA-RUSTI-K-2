@@ -320,7 +320,7 @@ function bindEvents(){
     const button=e.target.closest("[data-mesa-toggle]");if(!button)return;
     const mesa=state.mesas.find(m=>m.id===button.dataset.mesaToggle);if(!mesa)return;
     try{
-      if(mesa.estado==="ocupada")throw new Error("No puedes desactivar una mesa con una cuenta abierta.");
+      if(["ocupada","reservada"].includes(mesa.estado))throw new Error("No puedes desactivar una mesa ocupada o reservada.");
       const {error}=await db.from("bd_mesas").update({activa:!mesa.activa,estado:mesa.activa?"inactiva":"disponible"}).eq("id",mesa.id);
       if(error)throw error;
       await refresh();
