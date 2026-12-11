@@ -1595,10 +1595,8 @@ main{
   <h3>Pedido registrado</h3>
   <p id="receiptMessage">Tu pedido quedó registrado.</p>
   <strong id="receiptFolio"></strong>
-  <button class="add-btn" type="button" id="trackOrderButton">CONSULTAR SEGUIMIENTO</button>
-  <a id="trackingLink" class="add-btn hidden" target="_blank" rel="noopener noreferrer">ABRIR ENLACE DE SEGUIMIENTO</a>
   <div id="trackingResult" aria-live="polite"></div>
-  <a id="waFallback" class="whatsapp-btn hidden" target="_blank" rel="noopener noreferrer">ABRIR WHATSAPP CON EL PEDIDO</a>
+  <button class="add-btn" type="button" id="trackOrderButton">VERIFICAR PEDIDO</button>
 </div>
 
 
@@ -1820,7 +1818,7 @@ main{
         type="button"
         onclick="sendWhatsApp()"
       >
-        REGISTRAR PEDIDO Y ENVIAR POR WHATSAPP
+        REGISTRAR PEDIDO
       </button>
 
 
@@ -1854,6 +1852,6 @@ main{
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./menu-publico.js?v=20261211-13"></script>
+<script src="./menu-publico.js?v=20261211-14"></script>
 </body>
 </html>
