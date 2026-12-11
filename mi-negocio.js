@@ -154,11 +154,13 @@ function renderInventory(){
   const q=$("inventorySearch").value.toLowerCase();
   $("inventoryRows").innerHTML=state.inventory.filter(i=>(i.nombre+" "+(state.categories.find(c=>c.id===i.categoria_id)?.nombre||"")).toLowerCase().includes(q)).map(i=>{
     const category=state.categories.find(c=>c.id===i.categoria_id)?.nombre||"—";
-    return '<tr><td>'+safe(i.nombre)+'</td><td>'+safe(category)+'</td><td>'+Number(i.stock)+' '+safe(i.unidad)+'</td><td>'+Number(i.min)+' '+safe(i.unidad)+'</td><td><span class="data-status '+(i.stock<=i.min?"low":"done")+'">'+(i.stock<=i.min?"Bajo mínimo":"Disponible")+'</span></td><td><button class="small-action" data-inventory-edit-min="'+safe(i.id)+'">Cambiar mínimo</button></td></tr>';
+    const status=!i.disponible?"Inactivo":(i.stock<=i.min?"Bajo mínimo":"Disponible");
+    const statusClass=!i.disponible?"cancelled":(i.stock<=i.min?"low":"done");
+    return '<tr><td>'+safe(i.nombre)+'</td><td>'+safe(category)+'</td><td>'+Number(i.stock)+' '+safe(i.unidad)+'</td><td>'+Number(i.min)+' '+safe(i.unidad)+'</td><td><span class="data-status '+statusClass+'">'+status+'</span></td><td>'+(i.disponible?'<button class="small-action" data-inventory-edit-min="'+safe(i.id)+'">Cambiar mínimo</button> ':'')+'<button class="small-action" data-inventory-toggle="'+safe(i.id)+'">'+(i.disponible?"Desactivar":"Activar")+'</button></td></tr>';
   }).join("")||'<tr><td colspan="6">No hay artículos registrados.</td></tr>';
-  $("inventoryItem").innerHTML=state.inventory.map(i=>'<option value="'+safe(i.id)+'">'+safe(i.nombre)+'</option>').join("");
-  $("inventoryCount").textContent=state.inventory.length;
-  $("inventoryLow").textContent=state.inventory.filter(i=>i.stock<=i.min).length;
+  $("inventoryItem").innerHTML=state.inventory.filter(i=>i.disponible).map(i=>'<option value="'+safe(i.id)+'">'+safe(i.nombre)+'</option>').join("");
+  $("inventoryCount").textContent=state.inventory.filter(i=>i.disponible).length;
+  $("inventoryLow").textContent=state.inventory.filter(i=>i.disponible&&i.stock<=i.min).length;
   $("inventoryMovementCount").textContent=state.inventoryMovements.length;
   $("inventoryMovementRows").innerHTML=state.inventoryMovements.map(m=>'<tr><td>'+safe(stamp(m.created_at))+'</td><td>'+safe(m.item)+'</td><td>'+safe(m.tipo)+'</td><td>'+Number(m.cantidad)+'</td><td>'+safe(m.employee||"—")+'</td><td>'+safe(m.observaciones||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No hay movimientos registrados.</td></tr>';
 }
@@ -407,14 +409,21 @@ function bindEvents(){
     }catch(error){fail(error)}
   });
   $("inventoryRows").addEventListener("click",async e=>{
-    const b=e.target.closest("[data-inventory-edit-min]");if(!b)return;
-    const item=state.inventory.find(x=>x.id===b.dataset.inventoryEditMin);if(!item)return;
-    const min=Number(prompt("Nueva existencia mínima para "+item.nombre+":",String(item.min)));
-    if(!Number.isFinite(min)||min<0)return;
+    const toggle=e.target.closest("[data-inventory-toggle]");
+    const edit=e.target.closest("[data-inventory-edit-min]");
+    if(!toggle&&!edit)return;
+    const id=(toggle||edit).dataset.inventoryToggle||(toggle||edit).dataset.inventoryEditMin;
+    const item=state.inventory.find(x=>x.id===id);if(!item)return;
     try{
       requireArea("inventario");
-      const warehouse=selectedWarehouse();
-      await rpc("bd_actualizar_minimo_inventario_panel",{p_articulo_id:item.id,p_almacen_id:warehouse,p_minimo:min});
+      if(toggle){
+        const {error}=await db.from("bd_articulos").update({disponible:!item.disponible,publicado:item.disponible?false:item.publicado,actualizado_por:currentUser.id}).eq("id",item.id);
+        if(error)throw error;
+      }else{
+        const min=Number(prompt("Nueva existencia mínima para "+item.nombre+":",String(item.min)));
+        if(!Number.isFinite(min)||min<0)return;
+        await rpc("bd_actualizar_minimo_inventario_panel",{p_articulo_id:item.id,p_almacen_id:selectedWarehouse(),p_minimo:min});
+      }
       await refresh();
     }catch(error){fail(error)}
   });
