@@ -297,6 +297,7 @@ async function sendWhatsApp(){
   try{
     if(!orderAttemptKey)orderAttemptKey=crypto.randomUUID();
     const notes=["Pago preferido: "+payment,observations].filter(Boolean).join(" · ");
+    if(notes.length>500)throw new Error("Reduce un poco las observaciones del pedido.");
     const args={
       p_cliente:{nombre:customerName,telefono:type==="restaurant"?"":phoneDigits},
       p_tipo:type==="restaurant"?"mesa":type==="pickup"?"recoger":"domicilio",
