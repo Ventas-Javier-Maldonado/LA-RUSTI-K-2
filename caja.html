@@ -104,16 +104,13 @@
 
   if (!data || !Array.isArray(data.cashboxes)) {
     data = {
-      cashboxes: [
-        { id: 1, name: "Caja principal", balance: 3250, opening: 1000, open: true, responsible: "Encargado de turno" },
-        { id: 2, name: "Caja mostrador", balance: 1480, opening: 500, open: true, responsible: "Personal de mostrador" }
-      ],
+      cashboxes: [],
       sales: [],
       purchases: [],
       expenses: [],
       movements: [],
       cuts: [],
-      nextId: 30
+      nextId: 1
     };
   }
 
@@ -122,7 +119,7 @@
   data.expenses = Array.isArray(data.expenses) ? data.expenses : [];
   data.movements = Array.isArray(data.movements) ? data.movements : [];
   data.cuts = Array.isArray(data.cuts) ? data.cuts : [];
-  data.nextId = Number(data.nextId || 30);
+  data.nextId = Number(data.nextId || 1);
 
   const save = () => localStorage.setItem(KEY, JSON.stringify(data));
   const baseRows = {};
@@ -299,7 +296,7 @@
 
   function addDynamicRows(tableId, rows) {
     const body = $(tableId).querySelector("tbody");
-    body.innerHTML = rows.join("") + baseRows[tableId];
+    body.innerHTML = rows.length ? rows.join("") : baseRows[tableId];
   }
 
   function renderSales() {
@@ -394,8 +391,30 @@
       stats[2].textContent = money(purchases);
       stats[3].textContent = money(sales - expenses - purchases);
     }
+    const today = localDate();
+    $("today").textContent = "Hoy · " + new Date().toLocaleDateString("es-MX");
+    $("salesCount").textContent = data.sales.length;
+    $("salesAverage").textContent = money(data.sales.length ? sales / data.sales.length : 0);
+    $("salesCash").textContent = money(data.sales.filter(x => x.method === "Efectivo").reduce((a,x)=>a+Number(x.amount||0),0));
+    $("salesOther").textContent = money(data.sales.filter(x => x.method !== "Efectivo").reduce((a,x)=>a+Number(x.amount||0),0));
+    $("latestSalesTable").innerHTML = data.sales.slice(0,4).map(x=>'<tr><td>'+escapeHTML(new Date(x.date).toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}))+'</td><td>'+escapeHTML(x.folio)+'</td><td>'+escapeHTML(x.origin)+'</td><td>'+escapeHTML(x.method)+'</td><td>'+money(x.amount)+'</td></tr>').join("") || '<tr><td colspan="5" class="empty">No hay ventas registradas.</td></tr>';
+    const month = today.slice(0,7);
+    const monthPurchases = data.purchases.filter(x=>String(x.date).slice(0,7)===month);
+    $("purchaseMonth").textContent=money(monthPurchases.reduce((a,x)=>a+Number(x.amount||0),0));
+    $("purchasePending").textContent=monthPurchases.filter(x=>x.method==="Pendiente").length;
+    $("providersCount").textContent=new Set(data.purchases.map(x=>x.provider).filter(Boolean)).size;
+    $("purchaseLast").textContent=money(data.purchases[0]?.amount||0);
+    const monthExpenses=data.expenses.filter(x=>String(x.date).slice(0,7)===month);
+    $("expenseDay").textContent=money(data.expenses.filter(x=>String(x.date)===today).reduce((a,x)=>a+Number(x.amount||0),0));
+    $("expenseMonth").textContent=money(monthExpenses.reduce((a,x)=>a+Number(x.amount||0),0));
+    $("expenseCount").textContent=monthExpenses.length;
+    const categories={};monthExpenses.forEach(x=>categories[x.category]=(categories[x.category]||0)+Number(x.amount||0));
+    $("expenseCategory").textContent=Object.entries(categories).sort((a,b)=>b[1]-a[1])[0]?.[0]||"—";
+    $("reportIncome").textContent=money(sales);
+    $("reportPurchases").textContent=money(purchases);
+    $("reportExpenses").textContent=money(expenses);
+    $("reportResult").textContent=money(sales-expenses-purchases);
   }
-
   function applyFilters(inputId, tableId, selectId, dateId) {
     const input = $(inputId);
     const table = $(tableId);
