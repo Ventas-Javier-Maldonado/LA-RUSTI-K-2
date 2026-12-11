@@ -1,18 +1,16 @@
-const CACHE_NAME = "rustik-food-v9";
+const CACHE_NAME = "rustik-food-v10";
 
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./images/logo-rustik.png",
-  "./images/fondo-rustik.jpg",
   "./images/icons/icon-192.png",
   "./images/icons/icon-512.png",
   "./images/productos/promo-miercoles.jpg",
   "./images/productos/promo-jueves.jpg",
   "./images/productos/promo-viernes.jpg",
-  "./images/productos/promo-sabados-domingos.jpg",
-  "./music/rustik.mp3"
+  "./images/productos/promo-sabados-domingos.jpg"
 ];
 
 const APP_SCOPE = self.registration.scope;
