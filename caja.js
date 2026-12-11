@@ -49,11 +49,10 @@ async function loadAssigned(){
  }
 }
 async function loadCatalog(){
- products=await query(db.from("bd_articulos").select("id,nombre,precio,disponible,controla_inventario").eq("disponible",true).order("nombre"));
- const warehouses=await query(db.from("bd_almacenes").select("id,codigo").eq("activo",true).eq("codigo","ALM-PRINCIPAL").limit(1));
- warehouseId=warehouses[0]?.id||null;
- const branches=await query(db.from("bd_sucursales").select("id,codigo").eq("activa",true).eq("codigo","PRINCIPAL").limit(1));
- branchId=branches[0]?.id||null;
+ const rows=await rpc("bd_catalogo_mi_caja",{});
+ products=rows.map(row=>({id:row.articulo_id,nombre:row.nombre,precio:Number(row.precio),controla_inventario:row.controla_inventario,disponible:true}));
+ warehouseId=rows[0]?.almacen_id||null;
+ branchId=rows[0]?.sucursal_id||null;
  renderProducts();renderCart();
 }
 async function openCash(event){
