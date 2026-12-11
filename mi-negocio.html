@@ -34,15 +34,27 @@
 </aside>
 <main class="main-area">
 <header class="topbar"><div><p class="eyebrow">PANEL DE CONTROL</p><h1 id="pageTitle">Administración general</h1></div><div class="top-actions"><span class="connection-pill"><i></i> Panel operativo</span><a class="button button-quiet" href="./caja.html">Abrir Caja</a></div></header>
-<section class="session-strip" id="attendanceQrPanel">
-  <div class="session-strip-info"><span class="session-indicator active"></span><div><strong>Checador de asistencia</strong><small>Un solo QR: primera lectura entrada, segunda lectura salida.</small></div></div>
-  <div class="session-strip-controls"><canvas id="attendanceQr" width="190" height="190"></canvas><a class="button button-primary" id="attendanceLink" href="./asistencia.html" target="_blank" rel="noopener">Abrir checador</a></div>
-  <p class="session-message" id="sessionMessage" role="status" aria-live="polite"></p>
-</section>
-<section class="session-strip" id="operationalQrPanel">
-  <div class="session-strip-info"><span class="session-indicator active"></span><div><strong>Sesión operativa de salón</strong><small>El responsable debe iniciar sesión escaneando este QR antes de abrir cuentas o registrar consumos.</small></div></div>
-  <div class="session-strip-controls"><canvas id="operationalQr" width="190" height="190"></canvas><a class="button button-primary" id="operationalSessionLink" href="./sesion-operativa.html?codigo=RK2-SALON" target="_blank" rel="noopener">Abrir sesión de salón</a></div>
-</section>
+<div class="session-tools" aria-label="Accesos rápidos de operación">
+  <details class="session-tool" id="attendanceQrPanel">
+    <summary class="session-tool-button"><span class="session-tool-icon">✓</span><span>Checador</span><span class="session-tool-chevron">⌄</span></summary>
+    <div class="session-tool-popover">
+      <strong>Checador de asistencia</strong>
+      <p>Un solo QR: primera lectura entrada, segunda lectura salida.</p>
+      <canvas id="attendanceQr" width="190" height="190"></canvas>
+      <a class="button button-primary" id="attendanceLink" href="./asistencia.html" target="_blank" rel="noopener">Abrir checador</a>
+      <p class="session-message" id="sessionMessage" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+  <details class="session-tool" id="operationalQrPanel">
+    <summary class="session-tool-button"><span class="session-tool-icon">▦</span><span>Sesión salón</span><span class="session-tool-chevron">⌄</span></summary>
+    <div class="session-tool-popover">
+      <strong>Sesión operativa de salón</strong>
+      <p>El responsable escanea este QR antes de abrir cuentas o registrar consumos.</p>
+      <canvas id="operationalQr" width="190" height="190"></canvas>
+      <a class="button button-primary" id="operationalSessionLink" href="./sesion-operativa.html?codigo=RK2-SALON" target="_blank" rel="noopener">Abrir sesión de salón</a>
+    </div>
+  </details>
+</div>
 <section class="view" id="homeView">
 <div class="welcome-panel"><div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h2>Administración general</h2><p>Supervisa personal, servicio, inventario y operación de cajas.</p></div><div class="welcome-symbol">RK</div></div>
 <div class="section-heading"><div><p class="eyebrow">RESUMEN</p><h2>Estado de operación</h2></div></div>
