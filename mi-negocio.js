@@ -163,7 +163,7 @@ function renderCashboxes(){
 }
 function renderCashSales(){
   const box=$("salesCashboxFilter").value,method=$("salesMethodFilter").value;
-  const rows=state.sales.filter(s=>(!box||state.cashSessions.find(c=>c.id===s.sesion_caja_id)?.caja_id===box)&&(!method||state.payments.some(p=>p.venta_id===s.id&&p.metodo===method)));
+  const rows=state.sales.filter(s=>s.estado==="registrada"&&(!box||state.cashSessions.find(c=>c.id===s.sesion_caja_id)?.caja_id===box)&&(!method||state.payments.some(p=>p.venta_id===s.id&&p.metodo===method)));
   $("cashSalesTotal").textContent=money(rows.reduce((sum,s)=>sum+Number(s.total||0),0));
   $("cashSalesCount").textContent=rows.length;
   $("cashSalesRows").innerHTML=rows.map(s=>{
