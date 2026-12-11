@@ -54,6 +54,24 @@
       <a class="button button-primary" id="operationalSessionLink" href="./sesion-operativa.html?codigo=RK2-SALON" target="_blank" rel="noopener">Abrir sesión de salón</a>
     </div>
   </details>
+  <details class="session-tool" id="cashQrPanel">
+    <summary class="session-tool-button"><span class="session-tool-icon">$</span><span>Sesión caja</span><span class="session-tool-chevron">⌄</span></summary>
+    <div class="session-tool-popover">
+      <strong>Sesión operativa de caja</strong>
+      <p>El responsable escanea este QR antes de abrir o cerrar caja y registrar ventas.</p>
+      <canvas id="cashQr" width="190" height="190"></canvas>
+      <a class="button button-primary" id="cashSessionLink" href="./sesion-operativa.html?codigo=RK2-CAJA" target="_blank" rel="noopener noreferrer">Abrir sesión de caja</a>
+    </div>
+  </details>
+  <details class="session-tool" id="inventoryQrPanel">
+    <summary class="session-tool-button"><span class="session-tool-icon">▤</span><span>Sesión almacén</span><span class="session-tool-chevron">⌄</span></summary>
+    <div class="session-tool-popover">
+      <strong>Sesión operativa de almacén</strong>
+      <p>El responsable escanea este QR antes de registrar movimientos o ajustar existencias mínimas.</p>
+      <canvas id="inventoryQr" width="190" height="190"></canvas>
+      <a class="button button-primary" id="inventorySessionLink" href="./sesion-operativa.html?codigo=RK2-INVENTARIO" target="_blank" rel="noopener noreferrer">Abrir sesión de almacén</a>
+    </div>
+  </details>
 </div>
 <section class="view" id="homeView">
 <div class="welcome-panel"><div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h2>Administración general</h2><p>Supervisa personal, servicio, inventario y operación de cajas.</p></div><div class="welcome-symbol">RK</div></div>
