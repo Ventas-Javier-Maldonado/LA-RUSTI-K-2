@@ -14,7 +14,6 @@
 
 <title>LA RUSTI-K | Administrador</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 
@@ -575,41 +574,10 @@ button{
     </div>
 
 
-    <form id="formLogin">
-
-      <label for="loginEmail">
-        Correo electrónico
-      </label>
-
-      <input
-        id="loginEmail"
-        type="email"
-        autocomplete="email"
-        required
-      >
-
-
-      <label for="loginPassword">
-        Contraseña
-      </label>
-
-      <input
-        id="loginPassword"
-        type="password"
-        autocomplete="current-password"
-        required
-      >
-
-
-      <button
-        class="btn-principal"
-        type="submit"
-      >
-        ENTRAR COMO ADMINISTRADOR
-      </button>
-
-    </form>
-
+    <div class="login-preview">
+      <p>El acceso con cuenta se configurará después de terminar todas las pantallas.</p>
+      <button class="btn-principal" id="previewAccess" type="button">ENTRAR A VISTA DE PRUEBA</button>
+    </div>
 
     <div
       id="mensajeLogin"
@@ -1057,216 +1025,229 @@ button{
 
 
 <script>
+(function () {
+  "use strict";
 
-/* CONEXIÓN ÚNICA: BARRIO DIGITAL */
-window.barrioAuthClient = window.supabase.createClient(
-  "https://ujcdbtxsdqzteterqgzx.supabase.co",
-  "sb_publishable_EaTIwSrBCov2hLpj-7uCGA_qD-6tu82",
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      storageKey: "rustik-barrio-digital-auth"
-    }
-  }
-);
-const barrioAuthClient = window.barrioAuthClient;
-window.rustikLoginViaBarrio = true;
-
-
-/* =========================================================
-   VARIABLES
-========================================================= */
-
-let productos = [];
-
-let productoEditando = null;
-
-let archivoImagenSeleccionado = null;
-
-
-/* =========================================================
-   ELEMENTOS
-========================================================= */
-
-const pantallaLogin =
-  document.getElementById("pantallaLogin");
-
-const pantallaAdmin =
-  document.getElementById("pantallaAdmin");
-
-const formLogin =
-  document.getElementById("formLogin");
-
-const mensajeLogin =
-  document.getElementById("mensajeLogin");
-
-const formProducto =
-  document.getElementById("formProducto");
-
-const mensajeProducto =
-  document.getElementById("mensajeProducto");
-
-const listaProductos =
-  document.getElementById("listaProductos");
-
-const contadorProductos =
-  document.getElementById("contadorProductos");
-
-const buscarProducto =
-  document.getElementById("buscarProducto");
-
-const filtroSeccion =
-  document.getElementById("filtroSeccion");
-
-const productoImagen =
-  document.getElementById("productoImagen");
-
-const previewBox =
-  document.getElementById("previewBox");
-
-const previewImagen =
-  document.getElementById("previewImagen");
-
-const previewInfo =
-  document.getElementById("previewInfo");
-
-const imagenActual =
-  document.getElementById("imagenActual");
-
-const imagenActualImg =
-  document.getElementById("imagenActualImg");
-
-const imagenActualTexto =
-  document.getElementById("imagenActualTexto");
-
-const btnGuardar =
-  document.getElementById("btnGuardar");
-
-const btnCancelar =
-  document.getElementById("btnCancelar");
-
-const tituloFormulario =
-  document.getElementById("tituloFormulario");
-
-
-/* =========================================================
-   MENSAJES
-========================================================= */
-
-function mostrarMensaje(elemento,texto,tipo){
-
-  elemento.className =
-    "mensaje " + tipo;
-
-  elemento.textContent =
-    texto;
-
-}
-
-function ocultarMensaje(elemento){
-
-  elemento.className =
-    "mensaje";
-
-  elemento.textContent =
-    "";
-
-}
-
-
-/* =========================================================
-   LOGIN
-========================================================= */
-
-formLogin.addEventListener("submit", async function(e){
-  e.preventDefault();
-  ocultarMensaje(mensajeLogin);
-  const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value;
-  mostrarMensaje(mensajeLogin,"Verificando cuenta de Barrio Digital...","ok");
-  const acceso = await barrioAuthClient.auth.signInWithPassword({email,password});
-  if (acceso.error) {
-    mostrarMensaje(mensajeLogin,"No se pudo iniciar sesión en Barrio Digital: " + acceso.error.message,"error");
-    return;
-  }
-  window.rustikLoginViaBarrio = true;
-  await mostrarAdministrador();
-});
-
-
-/* =========================================================
-   SESIÓN
-========================================================= */
-
-async function comprobarSesion(){
-  const acceso = await barrioAuthClient.auth.getSession();
-  if (acceso.data && acceso.data.session) {
-    window.rustikLoginViaBarrio = true;
-    await mostrarAdministrador();
-    return;
-  }
-  mostrarLogin();
-}
-
-
-function mostrarLogin(){
-
-  pantallaLogin.style.display =
-    "flex";
-
-  pantallaAdmin.style.display =
-    "none";
-
-}
-
-
-async function mostrarAdministrador(){
-
-  pantallaLogin.style.display = "none";
-  pantallaAdmin.style.display = "block";
-
-  const panelesAnteriores = document.querySelectorAll(
-    "#pantallaAdmin .contenedor > section.panel:not(#barrioPanel)"
-  );
-
-  panelesAnteriores.forEach(function(panel){
-    panel.hidden = window.rustikLoginViaBarrio;
+  const KEY = "rustik2_catalogo_demo_v1";
+  const sections = {
+    burgers: "Burgers",
+    snacks: "Snacks",
+    meats: "Carnes",
+    extras: "Extras",
+    desserts: "Postres",
+    smoothies: "Smoothies",
+    frappes: "Frappés",
+    malteadas: "Malteadas",
+    coffee: "Coffee",
+    tes: "Tés",
+    sodas: "Sodas",
+    specials: "Especiales"
+  };
+  const $ = id => document.getElementById(id);
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  })[char]);
+  const money = value => Number(value || 0).toLocaleString("es-MX", {
+    style: "currency", currency: "MXN"
   });
 
-  if (window.rustikLoginViaBarrio) {
-    contadorProductos.textContent = "Acceso mediante Barrio Digital";
-    listaProductos.innerHTML =
-      '<div class="cargando">La administración del menú antiguo permanece separada. Abre el panel BARRIO DIGITAL para trabajar con Catálogos e Inventario.</div>';
+  let products = [];
+  let editingId = null;
+  let selectedImage = "";
 
-    window.dispatchEvent(new Event("rustik-barrio-login"));
-    return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
+    products = Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    products = [];
   }
 
-  await cargarProductos();
+  const login = $("pantallaLogin");
+  const adminScreen = $("pantallaAdmin");
+  const loginMessage = $("mensajeLogin");
+  const form = $("formProducto");
+  const list = $("listaProductos");
+  const imageInput = $("productoImagen");
+  const previewBox = $("previewBox");
+  const previewImage = $("previewImagen");
+  const previewInfo = $("previewInfo");
+  const currentImage = $("imagenActual");
+  const currentImageImg = $("imagenActualImg");
+  const currentImageText = $("imagenActualTexto");
 
-}
+  function message(element, text, type) {
+    element.className = "mensaje" + (type ? " " + type : "");
+    element.textContent = text;
+  }
 
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(products));
+  }
 
-/* =========================================================
-   CERRAR SESIÓN
-========================================================= */
+  function enterPreview() {
+    login.style.display = "none";
+    adminScreen.style.display = "block";
+    $("contadorProductos").textContent = products.length + " productos · guardados en este dispositivo";
+    renderProducts();
+  }
 
-document.getElementById("btnSalir").addEventListener("click", async function(){
-  await barrioAuthClient.auth.signOut();
-  window.rustikLoginViaBarrio = true;
-  mostrarLogin();
-});
+  function resetForm() {
+    form.reset();
+    editingId = null;
+    selectedImage = "";
+    $("tituloFormulario").textContent = "Agregar producto";
+    $("btnGuardar").textContent = "GUARDAR PRODUCTO";
+    previewBox.style.display = "none";
+    currentImage.style.display = "none";
+    message($("mensajeProducto"), "", "");
+  }
 
+  function renderProducts() {
+    const query = $("buscarProducto").value.trim().toLowerCase();
+    const section = $("filtroSeccion").value;
+    const visible = products.filter(product => {
+      const matchesText = [product.name, product.description, sections[product.section]]
+        .join(" ").toLowerCase().includes(query);
+      return matchesText && (!section || product.section === section);
+    });
 
-/* =========================================================
-   INICIO
-========================================================= */
-window.addEventListener("load", comprobarSesion);
+    $("contadorProductos").textContent =
+      visible.length + " de " + products.length + " productos · modo de prueba local";
 
+    if (!visible.length) {
+      list.innerHTML = '<div class="cargando">No hay productos que coincidan. Agrega uno desde el formulario.</div>';
+      return;
+    }
+
+    list.innerHTML = visible.map(product => `
+      <article class="producto-card">
+        <div class="producto-imagen">
+          ${product.image ? '<img src="' + product.image + '" alt="' + safe(product.name) + '">' : '<span>Sin fotografía</span>'}
+        </div>
+        <div class="producto-info">
+          <small>${safe(sections[product.section] || product.section)}</small>
+          <h3>${safe(product.name)}</h3>
+          <p>${safe(product.description || "Sin descripción")}</p>
+          <strong>${money(product.price)}</strong>
+          <div class="botones-form">
+            <button class="btn-cancelar" type="button" data-edit="${product.id}">EDITAR</button>
+            <button class="btn-eliminar" type="button" data-delete="${product.id}">ELIMINAR</button>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  function readImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve("");
+      if (!file.type.startsWith("image/")) return reject(new Error("Selecciona un archivo de imagen."));
+      if (file.size > 5 * 1024 * 1024) return reject(new Error("La imagen debe pesar máximo 5 MB."));
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $("previewAccess").addEventListener("click", enterPreview);
+  $("btnSalir").addEventListener("click", () => {
+    adminScreen.style.display = "none";
+    login.style.display = "flex";
+    message(loginMessage, "Saliste de la vista de prueba.", "ok");
+  });
+
+  imageInput.addEventListener("change", async () => {
+    const file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+    try {
+      selectedImage = await readImage(file);
+      previewImage.src = selectedImage;
+      previewBox.style.display = "block";
+      previewInfo.textContent = file.name + " · " + Math.round(file.size / 1024) + " KB";
+      message($("mensajeProducto"), "", "");
+    } catch (error) {
+      imageInput.value = "";
+      message($("mensajeProducto"), error.message, "error");
+    }
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const section = $("productoSeccion").value;
+    const name = $("productoNombre").value.trim();
+    const price = Number($("productoPrecio").value);
+    const description = $("productoDescripcion").value.trim();
+
+    if (!name || !Number.isFinite(price) || price < 0) {
+      message($("mensajeProducto"), "Revisa el nombre y el precio del producto.", "error");
+      return;
+    }
+
+    const existing = products.find(product => product.id === editingId);
+    const product = {
+      id: editingId || "rk-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+      section,
+      name,
+      price,
+      description,
+      image: selectedImage || (existing && existing.image) || ""
+    };
+
+    if (editingId) {
+      products = products.map(item => item.id === editingId ? product : item);
+    } else {
+      products.unshift(product);
+    }
+
+    save();
+    resetForm();
+    renderProducts();
+    message($("mensajeProducto"), "Producto guardado en este dispositivo. Aún no se publica ni se sincroniza.", "ok");
+  });
+
+  $("btnCancelar").addEventListener("click", resetForm);
+  $("buscarProducto").addEventListener("input", renderProducts);
+  $("filtroSeccion").addEventListener("change", renderProducts);
+
+  list.addEventListener("click", event => {
+    const edit = event.target.closest("[data-edit]");
+    const remove = event.target.closest("[data-delete]");
+
+    if (edit) {
+      const product = products.find(item => item.id === edit.dataset.edit);
+      if (!product) return;
+      editingId = product.id;
+      $("productoSeccion").value = product.section;
+      $("productoNombre").value = product.name;
+      $("productoPrecio").value = product.price;
+      $("productoDescripcion").value = product.description || "";
+      selectedImage = product.image || "";
+      $("tituloFormulario").textContent = "Editar producto";
+      $("btnGuardar").textContent = "GUARDAR CAMBIOS";
+      if (selectedImage) {
+        currentImageImg.src = selectedImage;
+        currentImageText.textContent = "Imagen guardada en este dispositivo";
+        currentImage.style.display = "block";
+      }
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    if (remove) {
+      const product = products.find(item => item.id === remove.dataset.delete);
+      if (!product || !window.confirm('¿Eliminar "' + product.name + '" de esta vista de prueba?')) return;
+      products = products.filter(item => item.id !== product.id);
+      save();
+      renderProducts();
+      resetForm();
+    }
+  });
+
+  login.style.display = "flex";
+  adminScreen.style.display = "none";
+})();
 </script>
 
-<script src="./barrio-integration.js?v=20261211-owner-photo-import"></script>
 
 </body>
 </html>
