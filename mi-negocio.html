@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="./mi-negocio.css?v=20261210-admin-general">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script defer src="./mi-negocio.js?v=20261211-migracion"></script>
 </head>
 <body>
@@ -41,10 +42,12 @@
   <div class="session-strip-controls">
     <input id="sessionQrCode" type="text" autocomplete="off" placeholder="Código QR del área">
     <button class="button button-quiet" id="scanQrButton" type="button">Escanear con cámara</button>
+    <button class="button button-quiet" id="showQrLabelsButton" type="button">Ver / imprimir QR</button>
     <button class="button button-primary" id="startQrSessionButton" type="button">Iniciar sesión</button>
     <button class="button button-outline" id="closeQrSessionButton" type="button" hidden>Cerrar sesión QR</button>
   </div>
   <div id="qrReader" class="qr-reader" hidden></div>
+  <div id="qrLabels" class="qr-labels" hidden><div class="qr-labels-head"><div><strong>Códigos QR de áreas</strong><small>Imprime y coloca cada código en su área correspondiente.</small></div><button class="button button-primary" id="printQrLabelsButton" type="button">Imprimir códigos</button></div><div class="qr-label-grid"><article class="qr-label"><canvas id="qrAdmin"></canvas><strong>Administración</strong><small>RK2-ADMIN</small></article><article class="qr-label"><canvas id="qrInventory"></canvas><strong>Almacén principal</strong><small>RK2-INVENTARIO</small></article><article class="qr-label"><canvas id="qrCash"></canvas><strong>Caja principal</strong><small>RK2-CAJA</small></article><article class="qr-label"><canvas id="qrSalon"></canvas><strong>Salón y mesas</strong><small>RK2-SALON</small></article></div></div>
   <p class="session-message" id="sessionMessage" role="status" aria-live="polite"></p>
 </section>
 <section class="view" id="homeView">
