@@ -19,13 +19,9 @@
         <p class="eyebrow">LA RUSTI-K BURGER 2</p>
         <h1>MI NEGOCIO</h1>
         <p class="muted">El acceso con contraseña se configurará cuando terminemos el sistema de cuentas. Por ahora puedes recorrer las pantallas en modo de prueba.</p>
-        <form id="loginForm">
-          <label for="email">Correo electrónico</label>
-          <input id="email" type="email" autocomplete="username" required>
-          <label for="password">Contraseña</label>
-          <div class="password-field"><input id="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="password" aria-pressed="false">Mostrar</button></div>
-          <button class="button button-primary" type="submit">ACCESO NO CONFIGURADO</button>
-        </form>
+        <div class="login-access-note">
+          <p>El acceso con cuenta se configurará después de terminar todas las pantallas. Por ahora puedes revisar el panel de prueba.</p>
+        </div>
         
         <button class="button button-quiet" id="previewButton" type="button">VER PANTALLA · VISTA PREVIA</button>
 
@@ -61,7 +57,7 @@
             <h1 id="pageTitle">Mi negocio</h1>
           </div>
           <div class="top-actions">
-            <span class="connection-pill"><i></i> Cuenta verificada</span>
+            <span class="connection-pill"><i></i> Vista de prueba</span>
             <a class="button button-quiet" href="./index.html">Ver menú</a>
           </div>
         </header>
@@ -167,9 +163,92 @@
           <p class="notice"><strong>Importante:</strong> esta es la estructura visual. Todavía no abre cajas ni registra cobros; esas acciones se habilitarán cuando configuremos el sistema de operaciones.</p>
         </section>
 
-        <section class="view placeholder-view" id="placeholderView" hidden>
-          <button class="back-button" type="button" data-view="home">← Mi negocio</button>
-          <div class="placeholder-card"><span class="module-icon" id="placeholderIcon">▤</span><p class="eyebrow">MÓDULO</p><h2 id="placeholderTitle">Ventas</h2><p>Esta sección se habilitará cuando terminemos su pantalla y conexión.</p></div>
+        <section class="view data-view" id="salesView" hidden>
+          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
+          <div class="section-heading"><div><p class="eyebrow">OPERACIÓN</p><h2>Ventas</h2><p class="screen-description">Consulta de ventas, formas de pago y folios registrados.</p></div></div>
+          <div class="summary-grid">
+            <article class="summary-card"><span class="summary-label">VENTAS DEL DÍA</span><strong id="salesTotal">$4,280</strong><small>Ejemplo local</small></article>
+            <article class="summary-card"><span class="summary-label">OPERACIONES</span><strong id="salesCount">18</strong><small>Registros de ejemplo</small></article>
+            <article class="summary-card"><span class="summary-label">TICKET PROMEDIO</span><strong id="salesAverage">$237.78</strong><small>Importe promedio</small></article>
+            <article class="summary-card"><span class="summary-label">PAGO PRINCIPAL</span><strong id="salesMethod">Efectivo</strong><small>Según ejemplos</small></article>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Historial de ventas</h3><p>Busca por folio, cliente o mesa.</p></div><div class="data-filters"><input id="salesSearch" type="search" placeholder="Buscar venta..."><select id="salesFilter"><option value="">Todos los pagos</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div></div>
+            <div class="data-table-wrap"><table class="data-table"><thead><tr><th>FOLIO</th><th>FECHA</th><th>CLIENTE / ORIGEN</th><th>PAGO</th><th>ESTADO</th><th>TOTAL</th></tr></thead><tbody id="salesRows"></tbody></table></div>
+          </div>
+        </section>
+
+        <section class="view data-view" id="ordersView" hidden>
+          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
+          <div class="section-heading"><div><p class="eyebrow">ATENCIÓN</p><h2>Pedidos y mesas</h2><p class="screen-description">Seguimiento de pedidos para mostrador, domicilio y mesas.</p></div></div>
+          <div class="summary-grid">
+            <article class="summary-card"><span class="summary-label">ABIERTOS</span><strong id="ordersOpen">3</strong><small>Por atender</small></article>
+            <article class="summary-card"><span class="summary-label">EN PREPARACIÓN</span><strong id="ordersPreparing">1</strong><small>Cocina</small></article>
+            <article class="summary-card"><span class="summary-label">LISTOS</span><strong id="ordersReady">1</strong><small>Para entregar</small></article>
+            <article class="summary-card"><span class="summary-label">ENTREGADOS</span><strong id="ordersDone">8</strong><small>Ejemplo del día</small></article>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Pedidos activos</h3><p>Actualiza el estado durante la atención.</p></div><select id="ordersFilter"><option value="">Todos los estados</option><option>Nuevo</option><option>Preparando</option><option>Listo</option><option>Entregado</option><option>Cancelado</option></select></div>
+            <div class="order-list" id="ordersList"></div>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Agregar pedido de prueba</h3><p>Solo se conserva en este navegador.</p></div></div>
+            <form class="data-form" id="newOrderForm">
+              <label>Cliente o mesa<input name="customer" required placeholder="Ej. Mesa 3"></label>
+              <label>Canal<select name="channel"><option>Mostrador</option><option>Domicilio</option><option>Mesa</option></select></label>
+              <label>Total estimado<input name="total" type="number" min="1" step=".01" required></label>
+              <button class="button button-primary" type="submit">AGREGAR PEDIDO</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="view data-view" id="inventoryView" hidden>
+          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
+          <div class="section-heading"><div><p class="eyebrow">CONTROL DE EXISTENCIAS</p><h2>Inventario</h2><p class="screen-description">Consulta existencias y registra entradas o salidas de prueba.</p></div></div>
+          <div class="summary-grid">
+            <article class="summary-card"><span class="summary-label">ARTÍCULOS</span><strong id="inventoryCount">8</strong><small>Registrados</small></article>
+            <article class="summary-card"><span class="summary-label">BAJO MÍNIMO</span><strong id="inventoryLow">2</strong><small>Requieren atención</small></article>
+            <article class="summary-card"><span class="summary-label">UNIDADES DISPONIBLES</span><strong id="inventoryUnits">146</strong><small>Ejemplo</small></article>
+            <article class="summary-card"><span class="summary-label">MOVIMIENTOS</span><strong id="inventoryMovements">0</strong><small>En esta vista</small></article>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Existencias</h3><p>El aviso de mínimo se calcula por artículo.</p></div></div>
+            <div class="data-table-wrap"><table class="data-table"><thead><tr><th>ARTÍCULO</th><th>CATEGORÍA</th><th>EXISTENCIA</th><th>MÍNIMO</th><th>ESTADO</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Registrar movimiento</h3><p>Entrada o salida de inventario local.</p></div></div>
+            <form class="data-form" id="inventoryForm">
+              <label>Artículo<select name="item" id="inventoryItem"></select></label>
+              <label>Movimiento<select name="type"><option value="Entrada">Entrada</option><option value="Salida">Salida</option></select></label>
+              <label>Cantidad<input name="quantity" type="number" min="1" step="1" required></label>
+              <label>Observaciones<input name="notes" placeholder="Motivo del movimiento"></label>
+              <button class="button button-primary" type="submit">REGISTRAR MOVIMIENTO</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="view data-view" id="teamView" hidden>
+          <div class="back-row"><button class="back-button" type="button" data-view="home">← Mi negocio</button><span class="demo-label">DATOS DE EJEMPLO</span></div>
+          <div class="section-heading"><div><p class="eyebrow">EQUIPO</p><h2>Personal</h2><p class="screen-description">Directorio de colaboradores y funciones asignadas.</p></div></div>
+          <div class="summary-grid">
+            <article class="summary-card"><span class="summary-label">COLABORADORES</span><strong id="teamCount">3</strong><small>En el directorio local</small></article>
+            <article class="summary-card"><span class="summary-label">ACTIVOS</span><strong id="teamActive">3</strong><small>Ejemplo</small></article>
+            <article class="summary-card"><span class="summary-label">ROLES</span><strong>4</strong><small>Propietario, encargado, caja y cocina</small></article>
+            <article class="summary-card"><span class="summary-label">PERMISOS</span><strong>Por rol</strong><small>Se configurarán con las cuentas</small></article>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Directorio del personal</h3><p>Los registros nuevos se guardan solo en este navegador.</p></div></div>
+            <div class="data-table-wrap"><table class="data-table"><thead><tr><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>ESTADO</th><th></th></tr></thead><tbody id="teamRows"></tbody></table></div>
+          </div>
+          <div class="data-panel">
+            <div class="data-panel-head"><div><h3>Agregar colaborador de prueba</h3><p>No crea una cuenta ni concede acceso real.</p></div></div>
+            <form class="data-form" id="teamForm">
+              <label>Nombre<input name="name" required placeholder="Nombre del colaborador"></label>
+              <label>Correo<input name="email" type="email" required placeholder="correo@ejemplo.com"></label>
+              <label>Rol<select name="role"><option>Encargado</option><option>Caja</option><option>Cocina</option><option>Mesero</option><option>Consulta</option></select></label>
+              <button class="button button-primary" type="submit">AGREGAR AL DIRECTORIO</button>
+            </form>
+          </div>
         </section>
       </main>
     </section>
