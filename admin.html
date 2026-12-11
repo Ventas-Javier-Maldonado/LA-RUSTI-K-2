@@ -75,6 +75,19 @@
 .menu-admin-product-tools button.remove{background:rgba(217,83,79,.16);color:#ffaaa6;border-color:rgba(217,83,79,.3)}
 .local-editor-warning{margin:16px 22px 0;padding:13px 16px;border:1px solid rgba(217,153,65,.35);border-left:4px solid #d99941;border-radius:9px;background:rgba(217,153,65,.08);color:#f2d7a5;font-size:12px;line-height:1.55}
 .login-warning{max-width:390px;margin:12px auto;padding:12px;border:1px solid rgba(217,153,65,.35);border-radius:9px;background:rgba(217,153,65,.08);color:#f2d7a5;font-size:12px;line-height:1.55}
+.menu-user-email{align-self:center;max-width:190px;overflow-wrap:anywhere;color:var(--muted);font-size:10px}
+.order-card{display:grid;gap:10px}
+.order-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.order-card-head h3{margin:8px 0 3px;font-size:17px}
+.order-card-head small{color:var(--muted);font-size:11px}
+.order-card p{margin:0;color:#cbd5dc;font-size:12px;line-height:1.5}
+.order-lines{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.order-line{display:flex;justify-content:space-between;gap:12px;color:#d5dde2;font-size:12px}
+.order-line strong{white-space:nowrap}
+.data-form[aria-busy="true"],form[aria-busy="true"]{opacity:.72;pointer-events:none}
+#orderList .actions{margin-top:2px}
+@media(max-width:600px){.menu-user-email{display:none}.order-line{font-size:11px}}
+
 @media(max-width:980px){.menu-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.menu-admin-grid{grid-template-columns:1fr}}
 
@@ -120,7 +133,7 @@
   <div class="bd-main-bottom"><a href="./mi-negocio.html">← Regresar al menú principal</a></div>
 </aside>
 <div class="admin-content">
-<header class="top"><div class="topin"><div class="brand"><div class="mark">RK</div><div><h1>LA RUSTI-K · MENÚ</h1><small>Catálogo central, promociones, recetas y pedidos</small></div></div><div class="top-actions"><a class="btn" href="./mi-negocio.html">MI NEGOCIO</a><a class="btn" href="./index.html" target="_blank" rel="noopener noreferrer">ABRIR MENÚ PÚBLICO</a><button class="btn" id="exitMenu" type="button">SALIR</button></div></div></header>
+<header class="top"><div class="topin"><div class="brand"><div class="mark">RK</div><div><h1>LA RUSTI-K · MENÚ</h1><small>Catálogo central, promociones, recetas y pedidos</small></div></div><div class="top-actions"><small id="menuUserEmail" class="menu-user-email"></small><a class="btn" href="./mi-negocio.html">MI NEGOCIO</a><a class="btn" href="./index.html" target="_blank" rel="noopener noreferrer">ABRIR MENÚ PÚBLICO</a><button class="btn" id="exitMenu" type="button">SALIR</button></div></div></header>
 <div class="local-editor-warning" role="status">Los cambios se guardan en el catálogo central. Las promociones se publican como avisos; no aplican descuentos automáticos al carrito.</div>
 <div class="layout">
 <nav class="side" aria-label="Secciones del menú">
@@ -204,11 +217,11 @@
 <div class="panel"><div class="heading"><div><h2>Portada y presentación</h2><p>Ajusta el encabezado y los avisos del menú público.</p></div></div><div class="grid2"><div><form id="settingsForm"><div class="field"><label for="menuTitle">Título principal</label><input id="menuTitle" maxlength="80"></div><div class="field"><label for="menuSubtitle">Texto de presentación</label><textarea id="menuSubtitle" maxlength="240"></textarea></div><div class="field"><label for="menuNotice">Aviso visible</label><input id="menuNotice" maxlength="160" placeholder="Ej. Pregunta por las promociones del día"></div>
 <div class="field"><label for="menuWhatsApp">WhatsApp para recibir pedidos</label><input id="menuWhatsApp" type="tel" maxlength="20" inputmode="tel" placeholder="52..."></div>
 <div class="field"><label class="toggle"><input id="menuCatalogPublic" type="checkbox" checked> Mostrar el catálogo al público</label></div>
-<div class="field"><label class="toggle"><input id="menuShowPrices" type="checkbox" checked> Mostrar precios al público</label></div><div class="field"><label class="toggle"><input id="menuShowPromos" type="checkbox" checked> Mostrar promociones</label></div><div class="field"><label class="toggle"><input id="menuShowUnavailable" type="checkbox"> Mostrar platillos no disponibles</label></div><div class="actions"><button class="btn primary" type="submit">GUARDAR PRESENTACIÓN</button></div><p class="notice" id="settingsMessage"></p></form></div><div class="previewbox"><h3 id="previewTitle">LA RUSTI-K</h3><p id="previewSubtitle">Food con actitud</p><p id="previewNotice" class="notice"></p><a class="btn primary" href="./index.html" target="_blank" rel="noopener noreferrer">ABRIR MENÚ PÚBLICO</a></div></div></div>
+<div class="field"><label class="toggle"><input id="menuShowPrices" type="checkbox" checked> Mostrar precios al público</label></div><div class="field"><label class="toggle"><input id="menuShowPromos" type="checkbox" checked> Mostrar promociones</label></div><div class="actions"><button class="btn primary" type="submit">GUARDAR PRESENTACIÓN</button></div><p class="notice" id="settingsMessage"></p></form></div><div class="previewbox"><h3 id="previewTitle">LA RUSTI-K</h3><p id="previewSubtitle">Food con actitud</p><p id="previewNotice" class="notice"></p><a class="btn primary" href="./index.html" target="_blank" rel="noopener noreferrer">ABRIR MENÚ PÚBLICO</a></div></div></div>
 </section>
 <section class="view" id="view-publico">
 <div class="heading"><div><h2>Menú público</h2><p>Vista del menú que consultan los clientes.</p></div><a class="btn primary" href="./index.html" target="_blank" rel="noopener noreferrer">ABRIR EN OTRA PESTAÑA</a></div>
-<div class="panel"><h3>Dirección del menú</h3><p class="notice">El menú público utiliza la página principal de LA RUSTI-K.</p><a class="btn" href="./index.html" target="_blank" rel="noopener noreferrer">VER MENÚ PÚBLICO</a></div>
+<div class="panel"><h3>Dirección del menú</h3><p class="notice">El menú público lee el catálogo central de Supabase, incluso desde teléfonos y computadoras distintas.</p><a class="btn" href="./index.html" target="_blank" rel="noopener noreferrer">VER MENÚ PÚBLICO</a></div>
 <div class="panel"><h3>Publicación de platillos</h3><p class="notice">Esta vista resume el catálogo central que consultan clientes desde otros dispositivos. Los cambios se publican en el menú al guardarse.</p><div id="publicProductSummary" class="product-list"></div></div>
 </section>
 </main></div></div></div></div>
