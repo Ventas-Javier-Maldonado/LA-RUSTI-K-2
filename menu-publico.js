@@ -487,6 +487,12 @@ function registerServiceWorker(){
   }
 }
 function bindEvents(){
+  const siteHeader=$("siteHeader");
+  const updateHeader=()=>{
+    if(siteHeader)siteHeader.classList.toggle("scrolled",window.scrollY>60);
+  };
+  window.addEventListener("scroll",updateHeader,{passive:true});
+  updateHeader();
   document.addEventListener("click",event=>{
     const button=event.target.closest("[data-add-item]");
     if(!button)return;
