@@ -312,6 +312,17 @@ function bindEvents(){
     if(!confirm("¿Cerrar tu sesión QR? Las operaciones nuevas quedarán bloqueadas hasta escanear otro código."))return;
     try{await stopQrScanner();await closeQrSession()}catch(error){sessionMsg(error.message)}
   });
+  $("showQrLabelsButton").addEventListener("click",async()=>{
+    const panel=$("qrLabels");panel.hidden=!panel.hidden;if(panel.hidden)return;
+    if(!window.QRCode){sessionMsg("No se pudo cargar el generador QR.");return}
+    const labels=[["qrAdmin","RK2-ADMIN"],["qrInventory","RK2-INVENTARIO"],["qrCash","RK2-CAJA"],["qrSalon","RK2-SALON"]];
+    try{for(const [id,value] of labels){await QRCode.toCanvas($(id),value,{width:190,margin:2,errorCorrectionLevel:"H"});}}
+    catch(error){sessionMsg("No se pudieron generar los códigos QR.")}
+  });
+  $("printQrLabelsButton").addEventListener("click",()=>{
+    document.body.classList.add("print-qr");window.print();setTimeout(()=>document.body.classList.remove("print-qr"),800);
+  });
+  window.addEventListener("afterprint",()=>document.body.classList.remove("print-qr"));
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeForm").addEventListener("submit",async e=>{
