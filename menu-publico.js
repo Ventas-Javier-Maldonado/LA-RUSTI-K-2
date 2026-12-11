@@ -452,22 +452,26 @@ async function sendWhatsApp(){
 async function trackOrder(){
   if(!currentTrackingToken)return;
   const result=$("trackingResult");
-  result.textContent="Consultando el estado del pedido...";
+  result.textContent="Consultando tu cuenta...";
   try{
     const {data,error}=await db.rpc("bd_consultar_pedido_publico",{p_token:currentTrackingToken});
     if(error)throw error;
-    const status={nuevo:"Recibido",aceptado:"Aceptado por el negocio",preparacion:"En preparación",listo:"Listo",entregado:"Entregado",cancelado:"Cancelado"};
-    const lines=(data.detalles||[]).map(item=>'<li>'+escapeHTML(item.cantidad)+' × '+escapeHTML(item.nombre)+'</li>').join("");
-    const total=data.total===null?"Importe por confirmar":money(data.total);
+    const lines=(data.detalles||[]).map(item=>{
+      const quantity=Number(item.cantidad)||0;
+      const unitPrice=item.precio===null||item.precio===undefined?null:Number(item.precio);
+      const unitText=unitPrice===null?"Precio no disponible":money(unitPrice);
+      const subtotalText=unitPrice===null?"Por confirmar":money(unitPrice*quantity);
+      return '<li class="account-line"><div><strong>'+escapeHTML(item.nombre)+'</strong><div>'+escapeHTML(quantity)+' × '+escapeHTML(unitText)+'</div></div><strong>'+escapeHTML(subtotalText)+'</strong></li>';
+    }).join("");
+    const total=data.total===null||data.total===undefined?"Importe por confirmar":money(data.total);
     $("receiptFolio").textContent="Folio: "+data.folio;
-    $("receiptMessage").textContent="Pedido consultado: "+new Date(data.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
-    result.innerHTML='<p><strong>Estado:</strong> '+escapeHTML(status[data.estado]||data.estado)+'</p>'+
-      '<p><strong>Modalidad:</strong> '+escapeHTML(data.tipo)+'</p>'+
-      '<p><strong>Total de tu cuenta:</strong> '+escapeHTML(total)+'</p>'+
-      '<p><strong>Platillos y cantidades:</strong></p><ul>'+lines+'</ul>';
+    $("receiptMessage").textContent="Tu cuenta · "+new Date(data.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
+    result.innerHTML='<p><strong>Detalle de tu cuenta:</strong></p>'+
+      '<ul class="account-lines">'+lines+'</ul>'+
+      '<p><strong>Total a pagar:</strong> '+escapeHTML(total)+'</p>';
   }catch(error){
     console.error(error);
-    result.textContent=error.message||"No se pudo consultar el seguimiento.";
+    result.textContent=error.message||"No se pudo consultar tu cuenta.";
   }
 }
 let activeDish=null;
