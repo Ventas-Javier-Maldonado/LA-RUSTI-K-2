@@ -201,7 +201,9 @@ async function openAuthenticatedPanel(user){
   $("userRole").textContent="Propietario";
   try{
     await loadData();
-    show("home");
+    const requestedView=new URLSearchParams(window.location.search).get("view");
+    const allowedViews=["home","history","tables","inventory","cashboxes","cashsales"];
+    show(allowedViews.includes(requestedView)?requestedView:"home");
     sessionMsg("Conectado a Supabase. Las operaciones se guardan en la base de datos.",false);
   }catch(error){
     console.error(error);
