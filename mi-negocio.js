@@ -153,7 +153,7 @@ function renderHome(){
   $("homeInventory").textContent=state.inventory.length;
 }
 function renderAll(){
-  renderEmployees();renderHistory();renderTables();renderInventory();renderCashboxes();renderCashSales();renderHome();renderSession();
+  renderEmployees();renderHistory();renderTables();renderInventory();renderCashboxes();renderCashSales();renderHome();
 }
 function show(view){
   const names={home:["Administración general","homeView"],employees:["Empleados","employeesView"],history:["Historial general","historyView"],tables:["Mesas y cuentas abiertas","tablesView"],inventory:["Inventario","inventoryView"],cashboxes:["Cajas y responsables","cashboxesView"],cashsales:["Ventas por caja","cashsalesView"]};
