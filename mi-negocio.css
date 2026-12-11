@@ -428,7 +428,8 @@ input:focus { border-color: var(--blue); }
 }
 @media(max-width:720px) {
   .session-tools {
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     gap: 6px;
     margin: 6px 0 12px;
   }
