@@ -20,6 +20,16 @@ function renderProducts(){
 function renderCart(){
  $("cartRows").innerHTML=cart.map(item=>'<div class="cart-row"><div><strong>'+safe(item.nombre)+'</strong><small>'+money(item.precio)+' c/u</small></div><div class="qty"><button type="button" data-minus="'+safe(item.id)+'">−</button><span>'+item.cantidad+'</span><button type="button" data-plus="'+safe(item.id)+'">+</button></div><button class="remove" type="button" data-remove="'+safe(item.id)+'">×</button></div>').join("")||'<div class="empty">Agrega productos para comenzar.</div>';
  $("cartTotal").textContent=money(cart.reduce((sum,item)=>sum+item.precio*item.cantidad,0));
+ updateChangePreview();
+}
+function updateChangePreview(){
+ const el=$("changePreview");
+ if(!el)return;
+ if($("paymentMethod").value!=="efectivo"||$("cashReceived").value.trim()===""){el.textContent="";return;}
+ const received=Number($("cashReceived").value);
+ const total=cart.reduce((sum,item)=>sum+item.precio*item.cantidad,0);
+ if(!Number.isFinite(received)){el.textContent="";return;}
+ el.textContent=received<total?"Faltan "+money(total-received):"Cambio: "+money(received-total);
 }
 function cartChange(id,delta){
  const row=cart.find(x=>x.id===id);if(!row)return;
@@ -83,9 +93,11 @@ async function finishSale(){
  try{
   const total=Math.round(cart.reduce((sum,item)=>sum+item.precio*item.cantidad,0)*100)/100;
   const method=$("paymentMethod").value;
+  let changeDue=0;
   if(method==="efectivo"&&$("cashReceived").value.trim()!==""){
    const received=Number($("cashReceived").value);
    if(!Number.isFinite(received)||received<total)throw new Error("El efectivo recibido no cubre el total.");
+   changeDue=Math.round((received-total)*100)/100;
   }
   if(cart.some(item=>item.controla_inventario)&&!warehouseId)throw new Error("No existe el almacén principal para descontar inventario.");
   const ventaId=await rpc("bd_registrar_venta",{
@@ -96,7 +108,7 @@ async function finishSale(){
    p_descuento:0,p_impuestos:0,p_notas:null
   });
   cart=[];$("cashReceived").value="";renderCart();
-  message("saleMessage","Venta registrada correctamente. Folio: "+String(ventaId).slice(0,8).toUpperCase(),false);
+  message("saleMessage","Venta registrada correctamente. Folio: "+String(ventaId).slice(0,8).toUpperCase()+(changeDue>0?" · Cambio: "+money(changeDue):""),false);
  }catch(error){message("saleMessage",error.message||"No se pudo registrar la venta.");}
  finally{busy=false;button.disabled=false;}
 }
@@ -118,6 +130,8 @@ $("openCashForm").addEventListener("submit",openCash);
 $("closeCashButton").addEventListener("click",closeCash);
 $("finishSaleButton").addEventListener("click",finishSale);
 $("productSearch").addEventListener("input",renderProducts);
+$("cashReceived").addEventListener("input",updateChangePreview);
+$("paymentMethod").addEventListener("change",updateChangePreview);
 $("productList").addEventListener("click",event=>{
  const button=event.target.closest("[data-add]");if(!button)return;
  const product=products.find(p=>p.id===button.dataset.add);if(!product)return;
