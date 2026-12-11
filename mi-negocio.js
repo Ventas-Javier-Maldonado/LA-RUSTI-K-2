@@ -7,7 +7,7 @@
 
   const SUPABASE_URL = "https://ujcdbtxsdqzteterqgzx.supabase.co";
   const SUPABASE_KEY = "sb_publishable_EaTIwSrBCov2hLpj-7uCGA_qD-6tu82";
-  const NEGOCIO_ID = "f38335b2-8dd5-4844-8212-981a18e2ab51";
+  const NEGOCIO_ID = "2a7f4d8a-e433-415f-8fc2-41260e18cce8";
   const STORAGE_KEY = "rustik-barrio-digital-auth";
 
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
