@@ -85,7 +85,6 @@ self.addEventListener("fetch", event => {
     "mi-negocio.html",
     "empleados.html",
     "asistencia.html",
-    "sesion-operativa.html",
     "activar-cuenta.html",
     "caja.html"
   ].includes(pageName)) return;
