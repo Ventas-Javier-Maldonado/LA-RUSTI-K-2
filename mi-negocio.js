@@ -10,13 +10,9 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=v=>v?new Date(v).toLocaleString("es-MX"):"—";
-const todayCode=()=> "RK2-"+Date.now().toString(36).toUpperCase();
-const AREA_TYPES={admin:["otro"],salon:["mesa","zona"],inventario:["almacen"],caja:["caja"]};
-const AREA_CODES={salon:"RK2-SALON",inventario:"RK2-INVENTARIO",caja:"RK2-CAJA",admin:"RK2-ADMIN"};
-const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],profiles:[],audit:[],operationalSession:null};
+const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],profiles:[],audit:[]};
 let state=structuredClone(empty);
 let currentUser=null;
-let qrScanner=null;
 let busy=false;
 
 function msg(text,isError=true){
@@ -46,39 +42,6 @@ async function rpc(name,args){
   const {data,error}=await db.rpc(name,args);
   if(error) throw error;
   return data;
-}
-function activeArea(){
-  return state.operationalSession?.area?.tipo||"";
-}
-function requireArea(area){
-  const allowed=AREA_TYPES[area]||[];
-  const active=state.operationalSession?.area?.tipo;
-  if(!state.operationalSession||!allowed.includes(active)){
-    throw new Error("Primero escanea el QR correcto e inicia la sesión del área: "+AREA_CODES[area]+".");
-  }
-}
-function areaLabel(area){
-  return ({caja:"Caja principal",almacen:"Almacén principal",mesa:"Salón y mesas",zona:"Salón y mesas",otro:"Administración general"})[area]||"Área operativa";
-}
-function renderSession(){
-  const active=state.operationalSession;
-  $("sessionIndicator").classList.toggle("active",!!active);
-  $("sessionTitle").textContent=active?"Sesión activa · "+(active.area?.nombre||"Área operativa"):"Sin sesión QR activa";
-  $("sessionDescription").textContent=active?"Iniciada "+stamp(active.inicio)+" · Cierra la sesión al terminar.":"Escanea el QR del área donde vas a trabajar.";
-  $("sessionQrCode").disabled=!!active;
-  $("startQrSessionButton").hidden=!!active;
-  $("scanQrButton").hidden=!!active;
-  $("closeQrSessionButton").hidden=!active;
-  $("sessionQrCode").value=active?(active.area?.codigo||""):"";
-}
-async function loadOperationalSession(){
-  const rows=await runQuery(db.from("bd_sesiones_operativas")
-    .select("id,area_qr_id,inicio,estado,bd_areas_qr!bd_sesiones_operativas_area_qr_id_fkey(id,codigo,nombre,tipo)")
-    .eq("usuario_id",currentUser.id).eq("estado","abierta")
-    .order("inicio",{ascending:false}).limit(1));
-  const row=rows[0];
-  state.operationalSession=row?{id:row.id,inicio:row.inicio,area:row.bd_areas_qr}:null;
-  renderSession();
 }
 async function loadData(){
   const results=await Promise.all([
@@ -211,7 +174,6 @@ async function openAuthenticatedPanel(user){
   $("userEmail").textContent=user.email||"Cuenta autorizada";
   $("userRole").textContent="Propietario";
   try{
-    await loadOperationalSession();
     await loadData();
     show("home");
     sessionMsg("Conectado a Supabase. Las operaciones se guardan en la base de datos.",false);
@@ -230,46 +192,7 @@ async function restoreSession(){
   }
 }
 async function refresh(){
-  await loadOperationalSession();
   await loadData();
-}
-async function startQrSession(code){
-  if(!code) throw new Error("Escribe o escanea el código QR.");
-  const data=await rpc("bd_iniciar_sesion_qr",{p_codigo_qr:code.trim(),p_dispositivo_id:null});
-  state.operationalSession={id:data.sesion_id,inicio:data.inicio,area:{codigo:code.trim(),nombre:data.area,tipo:data.tipo}};
-  renderSession();
-  sessionMsg("Sesión iniciada en "+data.area+".",false);
-  await refresh();
-}
-async function stopQrScanner(){
-  if(qrScanner){
-    try{await qrScanner.stop();await qrScanner.clear()}catch(error){console.warn(error)}
-    qrScanner=null;
-  }
-  $("qrReader").hidden=true;
-}
-async function beginQrScanner(){
-  if(!window.Html5Qrcode) throw new Error("No se cargó el lector QR. Recarga la página e intenta de nuevo.");
-  $("qrReader").hidden=false;
-  if(!qrScanner) qrScanner=new Html5Qrcode("qrReader");
-  try{
-    await qrScanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},async decoded=>{
-      $("sessionQrCode").value=decoded;
-      await stopQrScanner();
-      try{await startQrSession(decoded)}catch(error){sessionMsg(error.message)}
-    },()=>{});
-  }catch(error){
-    await stopQrScanner();
-    throw new Error("No se pudo abrir la cámara. Revisa el permiso del navegador o escribe el código QR manualmente.");
-  }
-}
-async function closeQrSession(){
-  if(!state.operationalSession)return;
-  await rpc("bd_cerrar_sesion_operativa",{p_sesion_id:state.operationalSession.id,p_observaciones:"Cierre desde Administración general"});
-  state.operationalSession=null;
-  renderSession();
-  sessionMsg("Sesión QR cerrada.",false);
-  await refresh();
 }
 function requireText(value,label){
   const v=String(value||"").trim();
@@ -309,33 +232,14 @@ function bindEvents(){
     try{await stopQrScanner();await db.auth.signOut();currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("")}
     catch(error){fail(error)}
   });
-  $("startQrSessionButton").addEventListener("click",async()=>{
-    try{await startQrSession($("sessionQrCode").value)}catch(error){sessionMsg(error.message)}
-  });
-  $("scanQrButton").addEventListener("click",async()=>{
-    try{await beginQrScanner()}catch(error){sessionMsg(error.message)}
-  });
-  $("closeQrSessionButton").addEventListener("click",async()=>{
-    if(!confirm("¿Cerrar tu sesión QR? Las operaciones nuevas quedarán bloqueadas hasta escanear otro código."))return;
-    try{await stopQrScanner();await closeQrSession()}catch(error){sessionMsg(error.message)}
-  });
-  $("showQrLabelsButton").addEventListener("click",async()=>{
-    const panel=$("qrLabels");panel.hidden=!panel.hidden;if(panel.hidden)return;
-    if(!window.QRCode){sessionMsg("No se pudo cargar el generador QR.");return}
-    const labels=[["qrAdmin","RK2-ADMIN"],["qrInventory","RK2-INVENTARIO"],["qrCash","RK2-CAJA"],["qrSalon","RK2-SALON"]];
-    try{for(const [id,value] of labels){await QRCode.toCanvas($(id),value,{width:190,margin:2,errorCorrectionLevel:"H"});}}
-    catch(error){sessionMsg("No se pudieron generar los códigos QR.")}
-  });
-  $("printQrLabelsButton").addEventListener("click",()=>{
-    document.body.classList.add("print-qr");window.print();setTimeout(()=>document.body.classList.remove("print-qr"),800);
-  });
-  window.addEventListener("afterprint",()=>document.body.classList.remove("print-qr"));
+  $("attendanceLink").href=new URL("./asistencia.html",window.location.href).href;
+  if(window.QRCode){QRCode.toCanvas($("attendanceQr"),$("attendanceLink").href,{width:190,margin:2,errorCorrectionLevel:"H"}).catch(error=>console.warn("QR asistencia",error));}
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
-      requireArea("admin");
+
       const {error}=await db.from("bd_empleados").insert({nombre:requireText(v.name,"nombre"),telefono:v.phone.trim()||null,correo:v.email.trim()||null,puesto:v.role,creado_por:currentUser.id});
       if(error)throw error;
       e.currentTarget.reset();await refresh();show("employees");
@@ -345,7 +249,7 @@ function bindEvents(){
     const b=e.target.closest("[data-employee-toggle]");if(!b)return;
     const employee=state.employees.find(x=>x.id===b.dataset.employeeToggle);if(!employee)return;
     try{
-      requireArea("admin");
+
       const {error}=await db.from("bd_empleados").update({activo:!employee.activo,actualizado_por:currentUser.id}).eq("id",employee.id);
       if(error)throw error;
       await refresh();
@@ -357,7 +261,7 @@ function bindEvents(){
   $("tableForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
-      requireArea("salon");
+
       const label=requireText(v.table,"mesa o referencia");
       const code="M-"+label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35);
       const branchId=selectedBranch();
@@ -377,7 +281,7 @@ function bindEvents(){
     const add=e.target.closest("[data-table-add]"),close=e.target.closest("[data-table-close]");
     if(!add&&!close)return;
     try{
-      requireArea("salon");
+
       const id=(add||close).dataset.tableAdd||(add||close).dataset.tableClose;
       const account=state.tables.find(x=>x.id===id);
       if(!account)throw new Error("No se encontró la cuenta.");
@@ -402,7 +306,7 @@ function bindEvents(){
   $("inventoryItemForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
-      requireArea("inventario");
+
       await rpc("bd_crear_articulo_inventario_panel",{p_nombre:requireText(v.name,"artículo"),p_categoria:v.category.trim()||null,p_unidad:requireText(v.unit,"unidad"),p_stock_inicial:Number(v.stock||0),p_minimo:Number(v.min||0)});
       e.currentTarget.reset();await refresh();show("inventory");
     }catch(error){fail(error)}
@@ -414,7 +318,7 @@ function bindEvents(){
     const id=(toggle||edit).dataset.inventoryToggle||(toggle||edit).dataset.inventoryEditMin;
     const item=state.inventory.find(x=>x.id===id);if(!item)return;
     try{
-      requireArea("inventario");
+
       if(toggle){
         const {error}=await db.from("bd_articulos").update({disponible:!item.disponible,publicado:item.disponible?false:item.publicado,actualizado_por:currentUser.id}).eq("id",item.id);
         if(error)throw error;
@@ -429,7 +333,7 @@ function bindEvents(){
   $("inventoryMovementForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
-      requireArea("inventario");
+
       const item=state.inventory.find(x=>x.id===v.item);
       if(!item)throw new Error("Selecciona un artículo.");
       const quantity=Number(v.quantity);
@@ -447,7 +351,7 @@ function bindEvents(){
   $("cashboxForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
-      requireArea("caja");
+
       const employee=state.employees.find(x=>x.id===v.employee&&x.activo);
       if(!employee)throw new Error("Selecciona un responsable activo.");
       const cashbox=state.cashboxes.find(x=>x.codigo==="CAJA-PRINCIPAL"&&x.activa);
@@ -464,7 +368,7 @@ function bindEvents(){
     const counted=Number(prompt("Efectivo contado al cierre:",String(session.fondo_inicial||0)));
     if(!Number.isFinite(counted)||counted<0)return;
     try{
-      requireArea("caja");
+
       await rpc("bd_cerrar_caja_panel",{p_sesion_caja_id:session.id,p_efectivo_contado:counted,p_observaciones:"Cierre desde Administración general"});
       await refresh();
     }catch(error){fail(error)}
@@ -472,7 +376,7 @@ function bindEvents(){
   $("cashSaleForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
-      requireArea("caja");
+
       const session=selectedOpenCashSession(v.cashbox);
       const total=Number(v.total);
       if(!Number.isFinite(total)||total<=0)throw new Error("El importe debe ser mayor que cero.");
