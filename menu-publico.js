@@ -421,7 +421,14 @@ async function sendWhatsApp(){
     showReceipt(order,details);
     cart=[];
     orderAttemptKey=null;
-    $("orderForm").reset();
+    $("customerName").value="";
+    $("tableNumber").value="";
+    $("address").value="";
+    $("phone").value="";
+    $("payment").value="";
+    $("observations").value="";
+    $("orderWebsite").value="";
+    document.querySelector('input[name="orderType"][value="restaurant"]').checked=true;
     changeOrderType();
     updateCart();
     $("orderReceipt").classList.remove("hidden");
