@@ -16,6 +16,15 @@ let business=null;
 let currentTrackingToken=null;
 let orderAttemptKey=null;
 let submitting=false;
+function createUuid(){
+  if(window.crypto?.randomUUID)return window.crypto.randomUUID();
+  const bytes=new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6]=(bytes[6]&0x0f)|0x40;
+  bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+}
 let waFallbackUrl="";
 
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -258,7 +267,7 @@ function orderMessage(order,details,customer){
 }
 function showReceipt(order,waUrl){
   $("receiptFolio").textContent="Folio: "+order.folio;
-  $("receiptMessage").textContent="Tu pedido quedó guardado. El negocio recibirá la solicitud por WhatsApp si el enlace se abre correctamente.";
+  $("receiptMessage").textContent="Tu pedido quedó guardado. Abre WhatsApp para avisar al negocio o comparte el enlace de seguimiento.";
   $("trackingResult").textContent="";
   $("waFallback").classList.add("hidden");
   if(waUrl){
@@ -266,6 +275,12 @@ function showReceipt(order,waUrl){
     $("waFallback").classList.remove("hidden");
   }
   currentTrackingToken=order.tracking_token;
+  const trackingUrl=new URL(window.location.href);
+  trackingUrl.search="";
+  trackingUrl.hash="";
+  trackingUrl.searchParams.set("seguimiento",order.tracking_token);
+  $("trackingLink").href=trackingUrl.toString();
+  $("trackingLink").classList.remove("hidden");
   $("orderReceipt").classList.remove("hidden");
   $("emptyCart").classList.add("hidden");
 }
@@ -295,7 +310,7 @@ async function sendWhatsApp(){
   const popup=window.open("about:blank","_blank");
   if(popup)popup.opener=null;
   try{
-    if(!orderAttemptKey)orderAttemptKey=crypto.randomUUID();
+    if(!orderAttemptKey)orderAttemptKey=createUuid();
     const notes=["Pago preferido: "+payment,observations].filter(Boolean).join(" · ");
     if(notes.length>500)throw new Error("Reduce un poco las observaciones del pedido.");
     const args={
@@ -320,7 +335,7 @@ async function sendWhatsApp(){
     if(popup){
       popup.location.href=waUrl;
     }
-    showReceipt(order,popup?null:waUrl);
+    showReceipt(order,waUrl);
     cart=[];
     orderAttemptKey=null;
     $("orderForm").reset();
@@ -355,6 +370,8 @@ async function trackOrder(){
     const status={nuevo:"Recibido",aceptado:"Aceptado por el negocio",preparacion:"En preparación",listo:"Listo",entregado:"Entregado",cancelado:"Cancelado"};
     const lines=(data.detalles||[]).map(item=>'<li>'+escapeHTML(item.cantidad)+' × '+escapeHTML(item.nombre)+'</li>').join("");
     const total=data.total===null?"Importe por confirmar":money(data.total);
+    $("receiptFolio").textContent="Folio: "+data.folio;
+    $("receiptMessage").textContent="Última consulta: "+new Date(data.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
     result.innerHTML='<p><strong>Estado:</strong> '+escapeHTML(status[data.estado]||data.estado)+'</p>'+
       '<p><strong>Modalidad:</strong> '+escapeHTML(data.tipo)+'</p>'+
       '<p><strong>Total:</strong> '+escapeHTML(total)+'</p>'+
@@ -420,6 +437,16 @@ async function start(){
   registerServiceWorker();
   try{
     await loadPublicMenu();
+    const tracking=new URLSearchParams(window.location.search).get("seguimiento");
+    if(tracking&&/^[0-9a-f-]{36}$/i.test(tracking)){
+      currentTrackingToken=tracking;
+      $("receiptFolio").textContent="Seguimiento de pedido";
+      $("receiptMessage").textContent="Consultando el estado del pedido...";
+      $("trackingLink").href=window.location.href;
+      $("trackingLink").classList.remove("hidden");
+      $("orderReceipt").classList.remove("hidden");
+      trackOrder().catch(error=>console.error("Seguimiento de pedido",error));
+    }
   }catch(error){
     console.error("No se pudo cargar el menú central",error);
     setNotice("No se pudo conectar con el menú. Comprueba tu conexión e inténtalo de nuevo.",true);
