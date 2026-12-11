@@ -3664,14 +3664,15 @@ if(
 }
 
 
-/* Barrio Digital sincroniza los datos sin sustituir el menú original de Rusti-K. */
+/* El catálogo local del administrador complementa el menú original de Rusti-K. */
 
 
 /* =========================================================
    INICIO
 ========================================================= */
 
-// Primero se muestra el menú original; después se sincroniza con Barrio Digital.
+// Render inicial del menú independiente de servicios externos.
+renderFood();
 updateCart();
 
 changeOrderType();
