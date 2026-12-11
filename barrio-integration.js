@@ -8,7 +8,7 @@
   if (!window.supabase || !window.supabase.createClient) return;
 
   const barrio = window.barrioAuthClient;
-  const RUSTIK_NEGOCIO_ID = "f38335b2-8dd5-4844-8212-981a18e2ab51";
+  const RUSTIK_NEGOCIO_ID = "c112d7ca-c4ae-4561-bfbd-dba71adb94fa";
 
   if (!barrio) {
     console.error("No se encontró el cliente compartido de Barrio Digital.");
