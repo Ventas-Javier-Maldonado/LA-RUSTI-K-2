@@ -34,21 +34,9 @@
 </aside>
 <main class="main-area">
 <header class="topbar"><div><p class="eyebrow">PANEL DE CONTROL</p><h1 id="pageTitle">Administración general</h1></div><div class="top-actions"><span class="connection-pill"><i></i> Panel operativo</span><a class="button button-quiet" href="./caja.html">Abrir Caja</a></div></header>
-<section class="session-strip" id="sessionStrip">
-  <div class="session-strip-info">
-    <span class="session-indicator" id="sessionIndicator"></span>
-    <div><strong id="sessionTitle">Sin sesión QR activa</strong><small id="sessionDescription">Escanea el QR del área donde vas a trabajar.</small></div>
-  </div>
-  <div class="session-strip-controls">
-    <input id="sessionQrCode" type="text" autocomplete="off" placeholder="Código QR del área">
-    <button class="button button-quiet" id="scanQrButton" type="button">Escanear con cámara</button>
-    <button class="button button-quiet" id="showQrLabelsButton" type="button">Ver / imprimir QR</button>
-    <button class="button button-primary" id="startQrSessionButton" type="button">Iniciar sesión</button>
-    <button class="button button-outline" id="closeQrSessionButton" type="button" hidden>Cerrar sesión QR</button>
-  </div>
-  <div id="qrReader" class="qr-reader" hidden></div>
-  <div id="qrLabels" class="qr-labels" hidden><div class="qr-labels-head"><div><strong>Códigos QR de áreas</strong><small>Imprime y coloca cada código en su área correspondiente.</small></div><button class="button button-primary" id="printQrLabelsButton" type="button">Imprimir códigos</button></div><div class="qr-label-grid"><article class="qr-label"><canvas id="qrAdmin"></canvas><strong>Administración</strong><small>RK2-ADMIN</small></article><article class="qr-label"><canvas id="qrInventory"></canvas><strong>Almacén principal</strong><small>RK2-INVENTARIO</small></article><article class="qr-label"><canvas id="qrCash"></canvas><strong>Caja principal</strong><small>RK2-CAJA</small></article><article class="qr-label"><canvas id="qrSalon"></canvas><strong>Salón y mesas</strong><small>RK2-SALON</small></article></div></div>
-  <p class="session-message" id="sessionMessage" role="status" aria-live="polite"></p>
+<section class="session-strip" id="attendanceQrPanel">
+  <div class="session-strip-info"><span class="session-indicator active"></span><div><strong>Checador de asistencia</strong><small>Un solo QR: primera lectura entrada, segunda lectura salida.</small></div></div>
+  <div class="session-strip-controls"><canvas id="attendanceQr" width="190" height="190"></canvas><a class="button button-primary" id="attendanceLink" href="./asistencia.html" target="_blank" rel="noopener">Abrir checador</a></div>
 </section>
 <section class="view" id="homeView">
 <div class="welcome-panel"><div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h2>Administración general</h2><p>Supervisa personal, servicio, inventario y operación de cajas.</p></div><div class="welcome-symbol">RK</div></div>
