@@ -538,7 +538,7 @@ async function loadOrders(){
     run(db.from("bd_pedido_detalles").select("id,pedido_id,articulo_id,nombre_articulo,cantidad,precio_unitario,notas,estado").order("created_at")),
     run(db.from("bd_entregas").select("id,pedido_id,direccion,referencias,estado,costo,repartidor_id,entregada_at")),
     state.permissions.has("domicilios.gestionar")
-      ?run(db.from("bd_empleados").select("id,nombre,activo").eq("activo",true).order("nombre"))
+      ?run(db.from("bd_empleados").select("id,auth_user_id,nombre,activo").eq("activo",true).not("auth_user_id","is",null).order("nombre"))
       :Promise.resolve([])
   ]);
   state.orders=orders;
@@ -575,14 +575,14 @@ function renderOrders(){
     let deliveryActions="";
     if(delivery&&order.estado!=="entregado"&&order.estado!=="cancelado"){
       if(state.permissions.has("domicilios.gestionar")&&["pendiente","asignada"].includes(delivery.estado)){
-        const options=state.employees.map(employee=>'<option value="'+safe(employee.id)+'" '+(employee.id===delivery.repartidor_id?"selected":"")+'>'+safe(employee.nombre)+'</option>').join("");
+        const options=state.employees.map(employee=>'<option value="'+safe(employee.auth_user_id)+'" '+(employee.auth_user_id===delivery.repartidor_id?"selected":"")+'>'+safe(employee.nombre)+'</option>').join("");
         deliveryActions+='<label class="delivery-assignment">Repartidor<select data-delivery-employee="'+delivery.id+'"><option value="">Seleccionar empleado...</option>'+options+'</select></label>';
         deliveryActions+='<button class="btn" type="button" data-assign-delivery="'+delivery.id+'">GUARDAR REPARTIDOR</button>';
       }
       if(delivery.estado==="asignada")deliveryActions+='<button class="btn" type="button" data-delivery-state="'+delivery.id+'" data-delivery-next="en_camino">EN CAMINO</button>';
       if(delivery.estado==="en_camino")deliveryActions+='<span class="tag">EN CAMINO</span>';
     }
-    const driver=delivery?.repartidor_id?state.employees.find(employee=>employee.id===delivery.repartidor_id):null;
+    const driver=delivery?.repartidor_id?state.employees.find(employee=>employee.auth_user_id===delivery.repartidor_id):null;
     const address=delivery?'<p><strong>Domicilio:</strong> '+safe(delivery.direccion)+' '+safe(delivery.referencias||"")+'</p>':"";
     const driverText=delivery?'<p><strong>Repartidor:</strong> '+safe(driver?.nombre||"Sin asignar")+'</p>':"";
     return '<article class="panel order-card">'+
@@ -605,9 +605,9 @@ async function changeOrderState(id,next){
 async function assignDelivery(id){
   if(!state.permissions.has("domicilios.gestionar"))throw new Error("No tienes permiso para asignar repartidores.");
   const select=document.querySelector('[data-delivery-employee="'+id+'"]');
-  const employeeId=select?.value;
-  if(!employeeId)throw new Error("Selecciona un repartidor activo.");
-  await rpc("bd_asignar_repartidor",{p_entrega_id:id,p_empleado_id:employeeId});
+  const userId=select?.value;
+  if(!userId)throw new Error("Selecciona un empleado activo con cuenta vinculada.");
+  await rpc("bd_asignar_repartidor",{p_entrega_id:id,p_repartidor_usuario_id:userId});
   await loadOrders();
 }
 async function changeDeliveryState(id,next){
