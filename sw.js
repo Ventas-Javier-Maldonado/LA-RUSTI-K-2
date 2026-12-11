@@ -1,4 +1,4 @@
-const CACHE_NAME = "rustik-food-v8";
+const CACHE_NAME = "rustik-food-v9";
 
 const FILES_TO_CACHE = [
   "./",
@@ -78,8 +78,18 @@ self.addEventListener("fetch", event => {
 
   if (!url.href.startsWith(APP_SCOPE)) return;
 
-  // No intervenir en páginas administrativas.
-  if (url.pathname.endsWith("/admin.html")) return;
+  // No intervenir en páginas administrativas ni operativas.
+  // Evita que una navegación interna sustituya index.html en la caché pública.
+  const pageName = url.pathname.split("/").pop();
+  if ([
+    "admin.html",
+    "mi-negocio.html",
+    "empleados.html",
+    "asistencia.html",
+    "sesion-operativa.html",
+    "activar-cuenta.html",
+    "caja.html"
+  ].includes(pageName)) return;
 
   // Navegación pública: primero red, después respaldo local.
   if (request.mode === "navigate") {
