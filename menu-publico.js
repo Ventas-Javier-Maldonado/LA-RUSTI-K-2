@@ -208,15 +208,30 @@ function addToCart(item){
     return;
   }
   const found=cart.find(row=>row.id===id);
-  if(found)found.qty++;
-  else cart.push({id,name,price,desc:String(item.desc||""),img:String(item.img||""),qty:1});
+  if(found){
+    if(found.qty>=50){
+      toast("Puedes pedir hasta 50 unidades del mismo artículo.");
+      return;
+    }
+    found.qty++;
+  }else{
+    if(cart.length>=30){
+      toast("El pedido admite hasta 30 artículos diferentes.");
+      return;
+    }
+    cart.push({id,name,price,desc:String(item.desc||""),img:String(item.img||""),qty:1});
+  }
   orderAttemptKey=null;
   $("orderReceipt").classList.add("hidden");
   updateCart();
   toast(name+" agregado al pedido");
 }
 function changeQty(index,delta){
-  if(!cart[index])return;
+  if(!cart[index]||!Number.isInteger(delta)||Math.abs(delta)!==1)return;
+  if(delta>0&&cart[index].qty>=50){
+    toast("Puedes pedir hasta 50 unidades del mismo artículo.");
+    return;
+  }
   cart[index].qty+=delta;
   if(cart[index].qty<=0)cart.splice(index,1);
   orderAttemptKey=null;
