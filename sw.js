@@ -1,9 +1,8 @@
-const CACHE_NAME = "rustik-food-v19";
+const CACHE_NAME = "rustik-food-v20";
 
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
-  "./menu-publico.js?v=20261211-10",
   "./manifest.webmanifest",
   "./images/logo-rustik.png",
   "./images/icons/icon-192.png",
