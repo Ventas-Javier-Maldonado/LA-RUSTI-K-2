@@ -13,7 +13,7 @@ for (const file of [
   "menu-publico.js",
   "manifest.webmanifest",
   "sw.js"
-])
+]) {
   const source = path.join(root, file);
   if (!fs.existsSync(source)) {
     throw new Error("Falta un archivo web requerido para Android: " + file);
