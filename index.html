@@ -2769,6 +2769,59 @@ function simpleRow(x){
    RENDER
    ========================================================== */
 
+const CATALOG_KEY = "rustik2_catalogo_demo_v1";
+
+function syncLocalCatalog() {
+  let saved = [];
+  try {
+    saved = JSON.parse(localStorage.getItem(CATALOG_KEY) || "[]");
+  } catch (error) {
+    saved = [];
+  }
+  if (!Array.isArray(saved) || !saved.length) return;
+
+  const targets = {
+    burgers: { list: burgers, simple: false },
+    snacks: { list: snacks, simple: false },
+    meats: { list: meats, simple: false },
+    extras: { list: extras, simple: true },
+    desserts: { list: desserts, simple: true },
+    smoothies: { list: smoothies, simple: true },
+    frappes: { list: frappes, simple: true },
+    malteadas: { list: malteadas, simple: true },
+    coffee: { list: coffee, simple: true },
+    tes: { list: tes, simple: true },
+    sodas: { list: sodas, simple: true },
+    specials: { list: specials, simple: false }
+  };
+
+  Object.keys(targets).forEach(function (section) {
+    const target = targets[section];
+    const products = saved.filter(function (product) {
+      return product.section === section;
+    });
+    if (!products.length) return;
+    const mapped = products.map(function (product) {
+      return target.simple
+        ? [product.name, Number(product.price || 0), product.description || ""]
+        : {
+            name: product.name,
+            price: Number(product.price || 0),
+            desc: product.description || "",
+            img: product.image || ""
+          };
+    });
+    target.list.splice(0, target.list.length, ...mapped);
+  });
+}
+
+window.addEventListener("storage", function (event) {
+  if (event.key === CATALOG_KEY) {
+    syncLocalCatalog();
+    renderFood();
+  }
+});
+
 function renderFood(){
 
   burgersEl.innerHTML=
