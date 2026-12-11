@@ -260,6 +260,8 @@ function bindEvents(){
   });
   $("attendanceLink").href=new URL("./asistencia.html",window.location.href).href;
   if(window.QRCode){QRCode.toCanvas($("attendanceQr"),$("attendanceLink").href,{width:190,margin:2,errorCorrectionLevel:"H"}).catch(error=>console.warn("QR asistencia",error));}
+  $("operationalSessionLink").href=new URL("./sesion-operativa.html?codigo=RK2-SALON",window.location.href).href;
+  if(window.QRCode){QRCode.toCanvas($("operationalQr"),$("operationalSessionLink").href,{width:190,margin:2,errorCorrectionLevel:"H"}).catch(error=>console.warn("QR operativo",error));}
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeForm").addEventListener("submit",async e=>{
