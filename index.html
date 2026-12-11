@@ -2794,7 +2794,9 @@ function syncLocalCatalog() {
   } catch (error) {
     saved = [];
   }
-  if (!Array.isArray(saved) || !saved.length) return;
+  if (!Array.isArray(saved)) return;
+  const hasInitialized = localStorage.getItem("rustik2_catalog_initialized_v1") === "1";
+  if (!saved.length && !hasInitialized) return;
 
   const targets = {
     burgers: { list: burgers, simple: false },
@@ -2813,7 +2815,7 @@ function syncLocalCatalog() {
 
   Object.keys(targets).forEach(function (section) {
     const target = targets[section];
-    const initialized = localStorage.getItem("rustik2_catalog_initialized_v1") === "1";
+    const initialized = hasInitialized;
      const combined = (initialized ? [] : DEFAULT_CATALOG[section]).map(function (item) {
       return Array.isArray(item) ? item.slice() : Object.assign({}, item);
     });
