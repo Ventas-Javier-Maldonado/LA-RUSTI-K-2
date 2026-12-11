@@ -1,279 +1,45 @@
-/* LA RUSTI-K BURGER 2 - PANEL LOCAL DE PRUEBA */
-(function () {
-  "use strict";
-
-  const KEY = "rustik2_mi_negocio_demo_v1";
-  const $ = id => document.getElementById(id);
-  const money = value => Number(value || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
-  const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" })[c]);
-  const today = new Date().toLocaleDateString("es-MX");
-
-  const seed = {
-    sales: [
-      { id:"RK-018", date:today+" 19:42", customer:"Mesa 4", method:"Efectivo", total:680, status:"Pagada" },
-      { id:"RK-017", date:today+" 19:20", customer:"Domicilio · Luis", method:"Transferencia", total:310, status:"Pagada" },
-      { id:"RK-016", date:today+" 18:58", customer:"Mostrador", method:"Tarjeta", total:245, status:"Pagada" },
-      { id:"RK-015", date:today+" 18:30", customer:"Mesa 2", method:"Efectivo", total:420, status:"Pagada" }
-    ],
-    orders: [
-      { id:"PD-031", customer:"Mesa 3", channel:"Mesa", total:485, status:"Nuevo", items:"2 hamburguesas · papas · bebidas" },
-      { id:"PD-030", customer:"Carlos · domicilio", channel:"Domicilio", total:320, status:"Preparando", items:"1 hamburguesa · 1 snack" },
-      { id:"PD-029", customer:"Mostrador", channel:"Mostrador", total:189, status:"Listo", items:"Double Smash" }
-    ],
-    inventory: [
-      { id:1, name:"Carne para hamburguesa", category:"Proteína", stock:18, min:8, unit:"pzas" },
-      { id:2, name:"Pan brioche", category:"Panadería", stock:12, min:10, unit:"pzas" },
-      { id:3, name:"Queso cheddar", category:"Lácteos", stock:6, min:8, unit:"porciones" },
-      { id:4, name:"Papas", category:"Congelados", stock:22, min:8, unit:"kg" },
-      { id:5, name:"Tocino", category:"Proteína", stock:9, min:4, unit:"kg" },
-      { id:6, name:"Aceite", category:"Insumos", stock:3, min:4, unit:"L" },
-      { id:7, name:"Refrescos", category:"Bebidas", stock:48, min:12, unit:"pzas" },
-      { id:8, name:"Aderezo de la casa", category:"Preparación", stock:7, min:3, unit:"L" }
-    ],
-    inventoryMovements: [],
-    team: [
-      { id:1, name:"Encargado de turno", email:"encargado@ejemplo.com", role:"Encargado", active:true },
-      { id:2, name:"Personal de mostrador", email:"mostrador@ejemplo.com", role:"Caja", active:true },
-      { id:3, name:"Personal de cocina", email:"cocina@ejemplo.com", role:"Cocina", active:true }
-    ],
-    nextId: 40
-  };
-
-  let state;
-  try { state = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (error) { state = null; }
-  if (!state) state = seed;
-  state.sales = Array.isArray(state.sales) ? state.sales : [];
-  state.orders = Array.isArray(state.orders) ? state.orders : [];
-  state.inventory = Array.isArray(state.inventory) ? state.inventory : [];
-  state.inventoryMovements = Array.isArray(state.inventoryMovements) ? state.inventoryMovements : [];
-  state.team = Array.isArray(state.team) ? state.team : [];
-  state.nextId = Number(state.nextId || 40);
-  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-
-  const loginScreen = $("loginScreen");
-  const workspace = $("workspace");
-  const loginMessage = $("loginMessage");
-
-  function showMessage(text, type) {
-    loginMessage.textContent = text || "";
-    loginMessage.className = "feedback" + (type ? " " + type : "");
-  }
-
-  function showLogin() {
-    workspace.hidden = true;
-    loginScreen.hidden = false;
-  }
-
-  function showPreview() {
-    loginScreen.hidden = true;
-    workspace.hidden = false;
-    $("userEmail").textContent = "Vista de prueba";
-    $("userRole").textContent = "Modo local · sin cuenta activa";
-    $("businessName").textContent = "LA RUSTI-K BURGER 2";
-    renderAll();
-    showView("home");
-  }
-
-  function showView(view) {
-    if (view === "cash") {
-      window.location.href = "./caja.html";
-      return;
-    }
-    const names = {
-      home: ["Mi negocio", "homeView"],
-      sales: ["Ventas", "salesView"],
-      orders: ["Pedidos y mesas", "ordersView"],
-      inventory: ["Inventario", "inventoryView"],
-      team: ["Personal", "teamView"]
-    };
-    const item = names[view] || names.home;
-    document.querySelectorAll(".view").forEach(section => { section.hidden = true; });
-    $(item[1]).hidden = false;
-    $("pageTitle").textContent = item[0];
-    document.querySelectorAll(".sidebar [data-view]").forEach(button => {
-      button.classList.toggle("active", button.dataset.view === view);
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function renderSales() {
-    const query = $("salesSearch").value.trim().toLowerCase();
-    const method = $("salesFilter").value;
-    const rows = state.sales.filter(sale =>
-      (!method || sale.method === method) &&
-      [sale.id, sale.customer, sale.method].join(" ").toLowerCase().includes(query)
-    );
-    $("salesRows").innerHTML = rows.map(sale =>
-      "<tr><td>" + safe(sale.id) + "</td><td>" + safe(sale.date) + "</td><td>" + safe(sale.customer) +
-      "</td><td>" + safe(sale.method) + "</td><td><span class='data-status done'>" + safe(sale.status) +
-      "</span></td><td>" + money(sale.total) + "</td></tr>"
-    ).join("") || '<tr><td colspan="6">No hay ventas que coincidan con la búsqueda.</td></tr>';
-    const total = state.sales.reduce((sum, sale) => sum + Number(sale.total || 0), 0);
-    $("salesTotal").textContent = money(total);
-    $("salesCount").textContent = state.sales.length;
-    $("salesAverage").textContent = money(state.sales.length ? total / state.sales.length : 0);
-    const methods = state.sales.reduce((counts, sale) => {
-      counts[sale.method] = (counts[sale.method] || 0) + 1;
-      return counts;
-    }, {});
-    $("salesMethod").textContent = Object.keys(methods).sort((a,b) => methods[b]-methods[a])[0] || "—";
-  }
-
-  function renderOrders() {
-    const filter = $("ordersFilter").value;
-    const orders = state.orders.filter(order => !filter || order.status === filter);
-    $("ordersList").innerHTML = orders.map(order => {
-      const next = order.status === "Nuevo" ? "Preparando" : order.status === "Preparando" ? "Listo" : order.status === "Listo" ? "Entregado" : "";
-      return '<article class="order-card"><div><h4>' + safe(order.id) + " · " + safe(order.customer) +
-        '</h4><p>' + safe(order.channel) + " · " + safe(order.items) + "<br>Total: " + money(order.total) +
-        '</p><p style="margin-top:8px"><span class="data-status ' + (order.status === "Cancelado" ? "cancelled" : order.status === "Entregado" ? "done" : "") +
-        '">' + safe(order.status) + "</span></p></div><div class='order-actions'>" +
-        (next ? '<button class="primary" data-order-next="' + safe(order.id) + '">' + next + "</button>" : "") +
-        (["Entregado","Cancelado"].includes(order.status) ? "" : '<button data-order-cancel="' + safe(order.id) + '">Cancelar</button>') +
-        "</div></article>";
-    }).join("") || '<p class="empty-state">No hay pedidos en este estado.</p>';
-    $("ordersOpen").textContent = state.orders.filter(o => !["Entregado","Cancelado"].includes(o.status)).length;
-    $("ordersPreparing").textContent = state.orders.filter(o => o.status === "Preparando").length;
-    $("ordersReady").textContent = state.orders.filter(o => o.status === "Listo").length;
-    $("ordersDone").textContent = state.orders.filter(o => o.status === "Entregado").length;
-  }
-
-  function renderInventory() {
-    $("inventoryRows").innerHTML = state.inventory.map(item => {
-      const low = Number(item.stock) <= Number(item.min);
-      return "<tr><td>" + safe(item.name) + "</td><td>" + safe(item.category) + "</td><td>" +
-        Number(item.stock) + " " + safe(item.unit) + "</td><td>" + Number(item.min) + " " + safe(item.unit) +
-        "</td><td><span class='data-status " + (low ? "low" : "done") + "'>" + (low ? "Bajo mínimo" : "Disponible") +
-        "</span></td></tr>";
-    }).join("");
-    $("inventoryItem").innerHTML = state.inventory.map(item =>
-      '<option value="' + item.id + '">' + safe(item.name) + "</option>"
-    ).join("");
-    $("inventoryCount").textContent = state.inventory.length;
-    $("inventoryLow").textContent = state.inventory.filter(item => Number(item.stock) <= Number(item.min)).length;
-    $("inventoryUnits").textContent = state.inventory.reduce((sum,item) => sum + Number(item.stock || 0), 0);
-    $("inventoryMovements").textContent = state.inventoryMovements.length;
-  }
-
-  function renderTeam() {
-    $("teamRows").innerHTML = state.team.map(person =>
-      "<tr><td>" + safe(person.name) + "</td><td>" + safe(person.email) + "</td><td>" + safe(person.role) +
-      "</td><td><span class='data-status done'>Activo · ejemplo</span></td><td><button class='small-action' type='button' data-team-delete='" +
-      person.id + "'>Quitar</button></td></tr>"
-    ).join("") || '<tr><td colspan="5">No hay colaboradores en el directorio.</td></tr>';
-    $("teamCount").textContent = state.team.length;
-    $("teamActive").textContent = state.team.length;
-  }
-
-  function renderAll() {
-    renderSales();
-    renderOrders();
-    renderInventory();
-    renderTeam();
-    const homeStats = document.querySelectorAll("#homeView .summary-card strong");
-    if (homeStats.length === 4) {
-      homeStats[0].textContent = "2 abiertas · ejemplo";
-      homeStats[1].textContent = money(state.sales.reduce((sum, sale) => sum + Number(sale.total || 0), 0));
-      homeStats[2].textContent = state.orders.filter(order => !["Entregado", "Cancelado"].includes(order.status)).length;
-      homeStats[3].textContent = state.team.length;
-    }
-    save();
-  }
-
-  $("previewButton").addEventListener("click", showPreview);
-  document.querySelectorAll("[data-view]").forEach(button => {
-    button.addEventListener("click", () => showView(button.dataset.view));
-  });
-  $("logoutButton").addEventListener("click", () => {
-    showLogin();
-    showMessage("Saliste de la vista de prueba.", "ok");
-  });
-
-  $("salesSearch").addEventListener("input", renderSales);
-  $("salesFilter").addEventListener("change", renderSales);
-  $("ordersFilter").addEventListener("change", renderOrders);
-
-  $("ordersList").addEventListener("click", event => {
-    const next = event.target.closest("[data-order-next]");
-    const cancel = event.target.closest("[data-order-cancel]");
-    const order = state.orders.find(item => item.id === (next ? next.dataset.orderNext : cancel && cancel.dataset.orderCancel));
-    if (!order) return;
-    if (next) {
-      order.status = order.status === "Nuevo" ? "Preparando" : order.status === "Preparando" ? "Listo" : "Entregado";
-    } else if (cancel && window.confirm("¿Cancelar este pedido de prueba?")) {
-      order.status = "Cancelado";
-    }
-    save();
-    renderOrders();
-  });
-
-  $("newOrderForm").addEventListener("submit", event => {
-    event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-    state.orders.unshift({
-      id: "PD-" + String(++state.nextId).padStart(3, "0"),
-      customer: values.customer,
-      channel: values.channel,
-      total: Number(values.total),
-      status: "Nuevo",
-      items: "Pedido agregado desde la vista de prueba"
-    });
-    event.currentTarget.reset();
-    save();
-    renderOrders();
-  });
-
-  $("inventoryForm").addEventListener("submit", event => {
-    event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-    const item = state.inventory.find(record => String(record.id) === values.item);
-    const quantity = Number(values.quantity);
-    if (!item || !Number.isFinite(quantity) || quantity <= 0) return;
-    if (values.type === "Salida" && quantity > Number(item.stock)) {
-      window.alert("No hay existencia suficiente para registrar esa salida.");
-      return;
-    }
-    item.stock += values.type === "Entrada" ? quantity : -quantity;
-    state.inventoryMovements.unshift({
-      date: new Date().toLocaleString("es-MX"),
-      item: item.name,
-      type: values.type,
-      quantity,
-      notes: values.notes || ""
-    });
-    event.currentTarget.reset();
-    save();
-    renderInventory();
-  });
-
-  $("teamForm").addEventListener("submit", event => {
-    event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-    if (state.team.some(person => person.email.toLowerCase() === values.email.toLowerCase())) {
-      window.alert("Ese correo ya aparece en el directorio.");
-      return;
-    }
-    state.team.push({
-      id: ++state.nextId,
-      name: values.name.trim(),
-      email: values.email.trim(),
-      role: values.role,
-      active: true
-    });
-    event.currentTarget.reset();
-    save();
-    renderTeam();
-  });
-
-  $("teamRows").addEventListener("click", event => {
-    const button = event.target.closest("[data-team-delete]");
-    if (!button) return;
-    const person = state.team.find(item => String(item.id) === button.dataset.teamDelete);
-    if (!person || !window.confirm("¿Quitar a " + person.name + " del directorio de prueba?")) return;
-    state.team = state.team.filter(item => item.id !== person.id);
-    save();
-    renderTeam();
-  });
-
-  showLogin();
+/* LA RUSTI-K BURGER 2 · ADMINISTRACIÓN GENERAL */
+(function(){
+"use strict";
+const KEY="rustik2_admin_general_v1";
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now=()=>new Date().toLocaleString("es-MX");
+const makeId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],sales:[]};
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(empty)}catch{state=structuredClone(empty)}
+Object.keys(empty).forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});
+function log(type,action,detail,who="Administración"){state.history.unshift({id:makeId(),date:now(),type,action,detail,who})}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
+function msg(text){$("loginMessage").textContent=text||""}
+function show(view){const names={home:["Administración general","homeView"],employees:["Empleados","employeesView"],history:["Historial general","historyView"],tables:["Mesas y cuentas abiertas","tablesView"],inventory:["Inventario","inventoryView"],cashboxes:["Cajas y responsables","cashboxesView"],cashsales:["Ventas por caja","cashsalesView"]};const v=names[view]||names.home;document.querySelectorAll(".view").forEach(el=>el.hidden=true);$(v[1]).hidden=false;$("pageTitle").textContent=v[0];document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));window.scrollTo({top:0,behavior:"smooth"})}
+function employeeOptions(id){const opts=state.employees.filter(e=>e.active).map(e=>'<option value="'+safe(e.id)+'" '+(e.id===id?"selected":"")+'>'+safe(e.name)+" · "+safe(e.role)+"</option>").join("");return '<option value="">Seleccionar responsable</option>'+opts}
+function renderEmployees(){const q=$("employeeSearch").value.toLowerCase();const rows=state.employees.filter(e=>[e.name,e.email,e.phone,e.role].join(" ").toLowerCase().includes(q));$("employeeRows").innerHTML=rows.map(e=>'<tr><td>'+safe(e.name)+'</td><td>'+safe(e.phone||"—")+'</td><td>'+safe(e.email||"—")+'</td><td>'+safe(e.role)+'</td><td><span class="data-status '+(e.active?"done":"cancelled")+'">'+(e.active?"Activo":"Inactivo")+'</span></td><td><button class="small-action" data-employee-toggle="'+safe(e.id)+'">'+(e.active?"Desactivar":"Activar")+'</button> <button class="small-action" data-employee-delete="'+safe(e.id)+'">Eliminar</button></td></tr>').join("")||'<tr><td colspan="6">No hay empleados registrados.</td></tr>';$("employeeCount").textContent=state.employees.length;$("employeeActive").textContent=state.employees.filter(e=>e.active).length;["tableEmployee","inventoryEmployee","cashboxEmployee"].forEach(id=>$(id).innerHTML=employeeOptions())}
+function renderHistory(){const q=$("historySearch").value.toLowerCase(),f=$("historyFilter").value;const rows=state.history.filter(h=>(!f||h.type===f)&&[h.date,h.type,h.action,h.detail,h.who].join(" ").toLowerCase().includes(q));$("historyRows").innerHTML=rows.map(h=>'<tr><td>'+safe(h.date)+'</td><td>'+safe(h.type)+'</td><td>'+safe(h.action)+'</td><td>'+safe(h.who)+'</td><td>'+safe(h.detail)+'</td></tr>').join("")||'<tr><td colspan="5">No hay movimientos registrados.</td></tr>'}
+function renderTables(){const q=$("tableSearch").value.toLowerCase(),open=state.tables.filter(t=>t.status==="Abierta");$("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer||"—")+'</td><td>'+safe(t.employeeName||"Sin asignar")+'</td><td>'+safe(t.opened)+'</td><td>'+money(t.total)+'</td><td><span class="data-status">'+safe(t.status)+'</span></td><td><button class="small-action" data-table-add="'+safe(t.id)+'">+ Importe</button> <button class="small-action" data-table-close="'+safe(t.id)+'">Cerrar</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';$("tableOpenCount").textContent=open.length;$("tableOpenTotal").textContent=money(open.reduce((s,t)=>s+Number(t.total),0))}
+function renderInventory(){const q=$("inventorySearch").value.toLowerCase();$("inventoryRows").innerHTML=state.inventory.filter(i=>(i.name+" "+i.category).toLowerCase().includes(q)).map(i=>'<tr><td>'+safe(i.name)+'</td><td>'+safe(i.category||"—")+'</td><td>'+Number(i.stock)+' '+safe(i.unit)+'</td><td>'+Number(i.min)+' '+safe(i.unit)+'</td><td><span class="data-status '+(i.stock<=i.min?"low":"done")+'">'+(i.stock<=i.min?"Bajo mínimo":"Disponible")+'</span></td><td><button class="small-action" data-inventory-delete="'+safe(i.id)+'">Eliminar</button></td></tr>').join("")||'<tr><td colspan="6">No hay artículos registrados.</td></tr>';$("inventoryItem").innerHTML=state.inventory.map(i=>'<option value="'+safe(i.id)+'">'+safe(i.name)+'</option>').join("");$("inventoryCount").textContent=state.inventory.length;$("inventoryLow").textContent=state.inventory.filter(i=>i.stock<=i.min).length;$("inventoryMovementCount").textContent=state.inventoryMovements.length;$("inventoryMovementRows").innerHTML=state.inventoryMovements.slice(0,60).map(m=>'<tr><td>'+safe(m.date)+'</td><td>'+safe(m.item)+'</td><td>'+safe(m.type)+'</td><td>'+Number(m.quantity)+'</td><td>'+safe(m.employee||"—")+'</td><td>'+safe(m.notes||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No hay movimientos registrados.</td></tr>'}
+function renderCashboxes(){const open=state.cashboxes.filter(c=>c.status==="Abierta");$("cashboxCount").textContent=state.cashboxes.length;$("cashboxOpenCount").textContent=open.length;$("cashboxOpeningTotal").textContent=money(open.reduce((s,c)=>s+Number(c.opening),0));$("cashboxRows").innerHTML=state.cashboxes.map(c=>'<tr><td>'+safe(c.name)+'</td><td>'+safe(c.employeeName)+'</td><td>'+safe(c.opened)+'</td><td>'+money(c.opening)+'</td><td><span class="data-status '+(c.status==="Abierta"?"done":"cancelled")+'">'+safe(c.status)+'</span></td><td>'+(c.closed|| (c.status==="Abierta"?'<button class="small-action" data-cash-close="'+safe(c.id)+'">Cerrar sesión</button>':"—"))+'</td></tr>').join("")||'<tr><td colspan="6">No hay cajas registradas.</td></tr>';$("saleCashbox").innerHTML=open.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+" · "+safe(c.employeeName)+'</option>').join("");$("salesCashboxFilter").innerHTML='<option value="">Todas las cajas</option>'+state.cashboxes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join("")}
+function renderCashSales(){const box=$("salesCashboxFilter").value,method=$("salesMethodFilter").value;const rows=state.sales.filter(s=>(!box||s.cashboxId===box)&&(!method||s.method===method));$("cashSalesTotal").textContent=money(rows.reduce((sum,s)=>sum+Number(s.total),0));$("cashSalesCount").textContent=rows.length;$("cashSalesRows").innerHTML=rows.map(s=>'<tr><td>'+safe(s.date)+'</td><td>'+safe(s.folio)+'</td><td>'+safe(s.cashboxName)+'</td><td>'+safe(s.employeeName)+'</td><td>'+safe(s.method)+'</td><td>'+safe(s.detail||"—")+'</td><td>'+money(s.total)+'</td></tr>').join("")||'<tr><td colspan="7">No hay ventas para los filtros seleccionados.</td></tr>'}
+function renderHome(){$("homeEmployees").textContent=state.employees.filter(e=>e.active).length;$("homeAccounts").textContent=state.tables.filter(t=>t.status==="Abierta").length;$("homeCashboxes").textContent=state.cashboxes.filter(c=>c.status==="Abierta").length;$("homeInventory").textContent=state.inventory.length}
+function renderAll(){renderEmployees();renderHistory();renderTables();renderInventory();renderCashboxes();renderCashSales();renderHome()}
+$("previewButton").addEventListener("click",()=>{$("loginScreen").hidden=true;$("workspace").hidden=false;renderAll();show("home")});
+$("logoutButton").addEventListener("click",()=>{$("workspace").hidden=true;$("loginScreen").hidden=false;msg("")});
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+$("employeeSearch").addEventListener("input",renderEmployees);
+$("employeeForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(v.email&&state.employees.some(x=>x.email.toLowerCase()===v.email.toLowerCase()))return alert("Ese correo ya está registrado.");state.employees.push({id:makeId(),name:v.name.trim(),phone:v.phone.trim(),email:v.email.trim(),role:v.role,active:true});log("Empleado","Alta de empleado",v.name.trim());e.currentTarget.reset();save()});
+$("employeeRows").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=state.employees.find(x=>x.id===(b.dataset.employeeToggle||b.dataset.employeeDelete));if(!p)return;if(b.dataset.employeeToggle){p.active=!p.active;log("Empleado",p.active?"Activación":"Desactivación",p.name)}else if(confirm("¿Eliminar del directorio a "+p.name+"?")){state.employees=state.employees.filter(x=>x.id!==p.id);log("Empleado","Eliminación",p.name)}save()});
+$("historySearch").addEventListener("input",renderHistory);$("historyFilter").addEventListener("change",renderHistory);
+$("tableSearch").addEventListener("input",renderTables);
+$("tableForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const emp=state.employees.find(x=>x.id===v.employee);state.tables.unshift({id:makeId(),table:v.table.trim(),customer:v.customer.trim(),employeeId:v.employee,employeeName:emp?.name||"Sin asignar",opened:now(),total:Number(v.total),status:"Abierta"});log("Mesa","Apertura de cuenta",v.table+" · "+money(v.total),emp?.name||"Administración");e.currentTarget.reset();save()});
+$("tableRows").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const t=state.tables.find(x=>x.id===(b.dataset.tableAdd||b.dataset.tableClose));if(!t)return;if(b.dataset.tableAdd){const amount=Number(prompt("Importe que deseas agregar a la cuenta:", "0"));if(!Number.isFinite(amount)||amount<=0)return;t.total+=amount;log("Mesa","Aumento de cuenta",t.table+" · "+money(amount),t.employeeName)}else if(confirm("¿Cerrar la cuenta de "+t.table+" por "+money(t.total)+"?")){t.status="Cerrada";t.closed=now();log("Mesa","Cierre de cuenta",t.table+" · "+money(t.total),t.employeeName)}save()});
+$("inventorySearch").addEventListener("input",renderInventory);
+$("inventoryItemForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(state.inventory.some(i=>i.name.toLowerCase()===v.name.trim().toLowerCase()))return alert("Ese artículo ya existe.");state.inventory.push({id:makeId(),name:v.name.trim(),category:v.category.trim(),unit:v.unit.trim(),stock:Number(v.stock),min:Number(v.min)});log("Inventario","Alta de artículo",v.name);e.currentTarget.reset();save()});
+$("inventoryRows").addEventListener("click",e=>{const b=e.target.closest("[data-inventory-delete]");if(!b)return;const item=state.inventory.find(i=>i.id===b.dataset.inventoryDelete);if(item&&confirm("¿Eliminar "+item.name+" del inventario?")){state.inventory=state.inventory.filter(i=>i.id!==item.id);log("Inventario","Eliminación de artículo",item.name);save()}});
+$("inventoryMovementForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const item=state.inventory.find(i=>i.id===v.item),employee=state.employees.find(x=>x.id===v.employee),qty=Number(v.quantity);if(!item||!Number.isFinite(qty)||qty<=0)return;if(v.type==="Salida"&&qty>item.stock)return alert("La cantidad supera la existencia disponible.");item.stock+=v.type==="Entrada"?qty:-qty;state.inventoryMovements.unshift({id:makeId(),date:now(),item:item.name,type:v.type,quantity:qty,employee:employee?.name||"Sin asignar",notes:v.notes});log("Inventario",v.type,item.name+" · "+qty+" "+item.unit,employee?.name||"Administración");e.currentTarget.reset();save()});
+$("cashboxForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const emp=state.employees.find(x=>x.id===v.employee);if(!emp)return alert("Primero selecciona un responsable activo.");if(state.cashboxes.some(c=>c.name.toLowerCase()===v.name.trim().toLowerCase()&&c.status==="Abierta"))return alert("Esa caja ya tiene una sesión abierta.");state.cashboxes.unshift({id:makeId(),name:v.name.trim(),employeeId:emp.id,employeeName:emp.name,opened:now(),opening:Number(v.opening),status:"Abierta"});log("Caja","Apertura de caja",v.name+" · Fondo "+money(v.opening),emp.name);e.currentTarget.reset();save()});
+$("cashboxRows").addEventListener("click",e=>{const b=e.target.closest("[data-cash-close]");if(!b)return;const c=state.cashboxes.find(x=>x.id===b.dataset.cashClose);if(c&&confirm("¿Cerrar la sesión de "+c.name+"?")){c.status="Cerrada";c.closed=now();log("Caja","Cierre de caja",c.name,c.employeeName);save()}});
+$("cashSaleForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const c=state.cashboxes.find(x=>x.id===v.cashbox&&x.status==="Abierta");if(!c)return alert("Selecciona una caja abierta.");const total=Number(v.total);if(!Number.isFinite(total)||total<=0)return;state.sales.unshift({id:makeId(),date:now(),folio:v.folio.trim(),cashboxId:c.id,cashboxName:c.name,employeeName:c.employeeName,method:v.method,total,detail:v.detail.trim()});log("Caja","Registro de venta",v.folio+" · "+money(total),c.employeeName);e.currentTarget.reset();save()});
+$("salesCashboxFilter").addEventListener("change",renderCashSales);$("salesMethodFilter").addEventListener("change",renderCashSales);
+renderAll();$("workspace").hidden=true;$("loginScreen").hidden=false;
 })();
