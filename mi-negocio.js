@@ -170,6 +170,13 @@
     renderOrders();
     renderInventory();
     renderTeam();
+    const homeStats = document.querySelectorAll("#homeView .summary-card strong");
+    if (homeStats.length === 4) {
+      homeStats[0].textContent = "2 abiertas · ejemplo";
+      homeStats[1].textContent = money(state.sales.reduce((sum, sale) => sum + Number(sale.total || 0), 0));
+      homeStats[2].textContent = state.orders.filter(order => !["Entregado", "Cancelado"].includes(order.status)).length;
+      homeStats[3].textContent = state.team.length;
+    }
     save();
   }
 
