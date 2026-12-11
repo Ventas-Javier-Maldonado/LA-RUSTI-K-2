@@ -6,11 +6,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./mi-negocio.css?v=20261210-admin-general">
-<script defer src="./mi-negocio.js?v=20261210-admin-general"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./mi-negocio.js?v=20261211-auth"></script>
 </head>
 <body>
 <div class="app-shell">
-<section class="login-screen" id="loginScreen"><div class="login-card"><div class="brand-mark">RK</div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h1>ADMINISTRACIÓN</h1><p class="muted">Panel general de operación del negocio.</p><button class="button button-primary" id="previewButton" type="button">ENTRAR AL PANEL</button><p class="feedback" id="loginMessage" role="status"></p></div></section>
+<section class="login-screen" id="loginScreen"><div class="login-card"><div class="brand-mark">RK</div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h1>ADMINISTRACIÓN</h1><p class="muted">Ingresa con tu cuenta autorizada.</p><form id="loginForm"><label for="loginEmail">Correo electrónico</label><input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="correo@dominio.com"><label for="loginPassword">Contraseña</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button class="button button-primary" id="loginButton" type="submit">ENTRAR AL PANEL</button></form><p class="feedback" id="loginMessage" role="status" aria-live="polite"></p></div></section>
 <section class="workspace" id="workspace" hidden>
 <aside class="sidebar">
 <a class="brand" href="./mi-negocio.html"><span class="brand-mark small">RK</span><span><strong>LA RUSTI-K</strong><small>BURGER 2</small></span></a>
