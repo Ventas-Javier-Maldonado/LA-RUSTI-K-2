@@ -139,6 +139,9 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (id === "multicaja") renderCashboxes();
     if (id === "historial") renderHistory();
+    if (id === "ventas") renderSales();
+    if (id === "compras") renderPurchases();
+    if (id === "gastos") renderExpenses();
   }
 
   $("nav").addEventListener("click", event => {
@@ -363,6 +366,10 @@
         '<div class="actions">' + actionButton + "</div></article>";
     }).join("");
 
+    tiles.innerHTML = tiles.innerHTML || '<div class="empty">No hay cajas registradas.</div>';
+    const summaryTiles = $("summaryCashboxes");
+    summaryTiles.innerHTML = data.cashboxes.filter(box => box.open).map(box => '<article class="tile"><span class="muted">' + escapeHTML(box.name) + '</span><h3>' + escapeHTML(box.responsible || "Sin asignar") + '</h3><span class="amount">' + money(box.balance) + '</span><span class="status">ABIERTA</span></article>').join("") || '<div class="empty">No hay cajas abiertas.</div>';
+    $("cashSessionRows").innerHTML = data.cashboxes.map(box => '<tr><td>' + escapeHTML(box.name) + '</td><td>' + escapeHTML(box.responsible || "Sin asignar") + '</td><td>' + escapeHTML(box.opened || "—") + '</td><td>' + money(box.opening) + '</td><td><span class="status ' + (box.open ? "" : "closed") + '">' + (box.open ? "Abierta" : "Cerrada") + '</span></td></tr>').join("") || '<tr><td colspan="5" class="empty">No hay sesiones registradas.</td></tr>';
     tiles.querySelectorAll("[data-box-action]").forEach(button => {
       button.addEventListener("click", () => openModal(button.dataset.boxAction, {
         box: button.dataset.box
@@ -509,7 +516,8 @@
         balance: amount,
         opening: amount,
         open: true,
-        responsible: values.responsible
+        responsible: values.responsible,
+        opened: new Date().toLocaleString("es-MX")
       });
       log("Apertura", "Apertura de " + name, amount, name);
       show("multicaja");
@@ -523,6 +531,7 @@
       target.opening = amount;
       target.open = true;
       target.responsible = values.responsible;
+      target.opened = new Date().toLocaleString("es-MX");
       log("Apertura", "Nueva sesión de " + target.name, amount, target.name);
       show("multicaja");
     } else if (currentAction === "movement") {
