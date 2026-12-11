@@ -365,22 +365,13 @@ function orderMessage(order,details,customer){
   message+="\nGracias.";
   return message;
 }
-function showReceipt(order,waUrl){
+function showReceipt(order,details){
   $("receiptFolio").textContent="Folio: "+order.folio;
-  $("receiptMessage").textContent="Tu pedido quedó guardado. Abre WhatsApp para avisar al negocio o comparte el enlace de seguimiento.";
-  $("trackingResult").textContent="";
-  $("waFallback").classList.add("hidden");
-  if(waUrl){
-    $("waFallback").href=waUrl;
-    $("waFallback").classList.remove("hidden");
-  }
+  $("receiptMessage").textContent="Tu pedido quedó registrado. Revisa aquí los platillos y el importe de tu cuenta.";
   currentTrackingToken=order.tracking_token;
-  const trackingUrl=new URL(window.location.href);
-  trackingUrl.search="";
-  trackingUrl.hash="";
-  trackingUrl.searchParams.set("seguimiento",order.tracking_token);
-  $("trackingLink").href=trackingUrl.toString();
-  $("trackingLink").classList.remove("hidden");
+  const lines=(details||[]).map(item=>'<li>'+escapeHTML(item.cantidad)+' × '+escapeHTML(item.nombre_articulo)+'</li>').join("");
+  const total=order.total===null||order.total===undefined?"Importe por confirmar":money(order.total);
+  $("trackingResult").innerHTML='<p><strong>Estado:</strong> Recibido</p><p><strong>Total de tu cuenta:</strong> '+escapeHTML(total)+'</p><p><strong>Lo que pediste:</strong></p><ul>'+lines+'</ul>';
   $("orderReceipt").classList.remove("hidden");
   $("emptyCart").classList.add("hidden");
 }
@@ -400,15 +391,12 @@ async function sendWhatsApp(){
   if(type!=="restaurant"&&(phoneDigits.length<10||phoneDigits.length>15)){toast("Indica un teléfono válido de 10 a 15 dígitos.");$("phone").focus();return;}
   if(!payment){toast("Selecciona el tipo de pago preferido.");$("payment").focus();return;}
   if(observations.length>500){toast("Las observaciones son demasiado largas.");return;}
-  if(!WHATSAPP){toast("El negocio todavía no configuró el WhatsApp de pedidos. Contacta al establecimiento.");return;}
   if(cart.some(item=>!item.id||!Number.isInteger(item.qty)||item.qty<1)){toast("Revisa los artículos del pedido.");return;}
   submitting=true;
   const button=$("sendOrderBtn");
   button.disabled=true;
   button.textContent="REGISTRANDO PEDIDO...";
   $("orderFeedback").textContent="Guardando tu pedido...";
-  const popup=window.open("about:blank","_blank");
-  if(popup)popup.opener=null;
   try{
     if(!orderAttemptKey)orderAttemptKey=createUuid();
     const notes=["Pago preferido: "+payment,observations].filter(Boolean).join(" · ");
@@ -430,12 +418,7 @@ async function sendWhatsApp(){
     })();
     if(!order?.pedido_id||!order?.folio||!order?.tracking_token)throw new Error("El pedido no devolvió su folio de confirmación. Contacta al negocio antes de volver a intentarlo.");
     const details=cart.map(item=>({nombre_articulo:item.name,cantidad:item.qty}));
-    const waText=orderMessage(order,details,{nombre:customerName});
-    const waUrl="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(waText);
-    if(popup){
-      popup.location.href=waUrl;
-    }
-    showReceipt(order,waUrl);
+    showReceipt(order,details);
     cart=[];
     orderAttemptKey=null;
     $("orderForm").reset();
@@ -450,14 +433,13 @@ async function sendWhatsApp(){
     $("orderFeedback").textContent="";
     toast("Pedido registrado: "+order.folio);
   }catch(error){
-    if(popup&&!popup.closed)popup.close();
     console.error("No fue posible registrar el pedido",error);
     $("orderFeedback").textContent=error.message||"No fue posible registrar el pedido. Intenta nuevamente.";
     toast("No se pudo registrar el pedido.");
   }finally{
     submitting=false;
     button.disabled=false;
-    button.textContent="REGISTRAR PEDIDO Y ENVIAR POR WHATSAPP";
+    button.textContent="REGISTRAR PEDIDO";
   }
 }
 async function trackOrder(){
@@ -471,11 +453,11 @@ async function trackOrder(){
     const lines=(data.detalles||[]).map(item=>'<li>'+escapeHTML(item.cantidad)+' × '+escapeHTML(item.nombre)+'</li>').join("");
     const total=data.total===null?"Importe por confirmar":money(data.total);
     $("receiptFolio").textContent="Folio: "+data.folio;
-    $("receiptMessage").textContent="Última consulta: "+new Date(data.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
+    $("receiptMessage").textContent="Pedido consultado: "+new Date(data.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
     result.innerHTML='<p><strong>Estado:</strong> '+escapeHTML(status[data.estado]||data.estado)+'</p>'+
       '<p><strong>Modalidad:</strong> '+escapeHTML(data.tipo)+'</p>'+
-      '<p><strong>Total:</strong> '+escapeHTML(total)+'</p>'+
-      '<ul>'+lines+'</ul>';
+      '<p><strong>Total de tu cuenta:</strong> '+escapeHTML(total)+'</p>'+
+      '<p><strong>Platillos y cantidades:</strong></p><ul>'+lines+'</ul>';
   }catch(error){
     console.error(error);
     result.textContent=error.message||"No se pudo consultar el seguimiento.";
@@ -600,8 +582,6 @@ async function start(){
       currentTrackingToken=tracking;
       $("receiptFolio").textContent="Seguimiento de pedido";
       $("receiptMessage").textContent="Consultando el estado del pedido...";
-      $("trackingLink").href=window.location.href;
-      $("trackingLink").classList.remove("hidden");
       $("orderReceipt").classList.remove("hidden");
       trackOrder().catch(error=>console.error("Seguimiento de pedido",error));
     }
