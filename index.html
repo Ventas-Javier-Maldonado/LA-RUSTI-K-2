@@ -2815,7 +2815,7 @@ function syncLocalCatalog() {
       return Array.isArray(item) ? item.slice() : Object.assign({}, item);
     });
     const products = saved.filter(function (product) {
-      return product.section === section;
+      return product.section === section && product.active !== false;
     });
     products.forEach(function (product) {
       const item = target.simple
@@ -3678,5 +3678,24 @@ updateCart();
 changeOrderType();
 </script>
 
+
+<script>
+(function(){
+"use strict";
+const promoKey="rustik2_menu_promotions_v1",settingsKey="rustik2_menu_settings_v1";
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+const safe=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+function syncPublishedMenu(){
+ const settings=read(settingsKey,{showPromos:true}),section=document.querySelector(".promos-section");
+ if(!section)return;
+ if(settings.showPromos===false){section.style.display="none";return}
+ section.style.display="";
+ const now=Date.now(),active=read(promoKey,[]).filter(p=>p.active&&(!p.start||new Date(p.start).getTime()<=now)&&(!p.end||new Date(p.end).getTime()>=now));
+ if(active.length){const grid=section.querySelector(".promos-grid");if(grid)grid.innerHTML=active.map(p=>'<article class="promo-card">'+(p.image?'<img class="promo-photo" src="'+p.image+'" alt="'+safe(p.title)+'">':'')+'<div class="promo-day">'+safe(p.badge||"PROMOCIÓN")+'</div><div class="promo-text">'+safe(p.title)+'<br>'+safe(p.description)+'</div></article>').join("")}
+}
+syncPublishedMenu();
+window.addEventListener("storage",event=>{if(event.key===promoKey||event.key===settingsKey)syncPublishedMenu()});
+})();
+</script>
 </body>
 </html>
