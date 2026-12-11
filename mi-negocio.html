@@ -7,7 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./mi-negocio.css?v=20261210-admin-general">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="./mi-negocio.js?v=20261211-auth"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script defer src="./mi-negocio.js?v=20261211-migracion"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -32,6 +33,20 @@
 </aside>
 <main class="main-area">
 <header class="topbar"><div><p class="eyebrow">PANEL DE CONTROL</p><h1 id="pageTitle">Administración general</h1></div><div class="top-actions"><span class="connection-pill"><i></i> Panel operativo</span><a class="button button-quiet" href="./caja.html">Abrir Caja</a></div></header>
+<section class="session-strip" id="sessionStrip">
+  <div class="session-strip-info">
+    <span class="session-indicator" id="sessionIndicator"></span>
+    <div><strong id="sessionTitle">Sin sesión QR activa</strong><small id="sessionDescription">Escanea el QR del área donde vas a trabajar.</small></div>
+  </div>
+  <div class="session-strip-controls">
+    <input id="sessionQrCode" type="text" autocomplete="off" placeholder="Código QR del área">
+    <button class="button button-quiet" id="scanQrButton" type="button">Escanear con cámara</button>
+    <button class="button button-primary" id="startQrSessionButton" type="button">Iniciar sesión</button>
+    <button class="button button-outline" id="closeQrSessionButton" type="button" hidden>Cerrar sesión QR</button>
+  </div>
+  <div id="qrReader" class="qr-reader" hidden></div>
+  <p class="session-message" id="sessionMessage" role="status" aria-live="polite"></p>
+</section>
 <section class="view" id="homeView">
 <div class="welcome-panel"><div><p class="eyebrow">LA RUSTI-K BURGER 2</p><h2>Administración general</h2><p>Supervisa personal, servicio, inventario y operación de cajas.</p></div><div class="welcome-symbol">RK</div></div>
 <div class="section-heading"><div><p class="eyebrow">RESUMEN</p><h2>Estado de operación</h2></div></div>
@@ -58,7 +73,7 @@
 <div class="data-panel"><div class="data-panel-head"><div><h3>Directorio</h3><p>Consulta y actualiza el estado del personal.</p></div><input id="employeeSearch" type="search" placeholder="Buscar empleado"></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>NOMBRE</th><th>TELÉFONO</th><th>CORREO</th><th>PUESTO</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody id="employeeRows"></tbody></table></div></div>
 </section>
 <section class="view" id="historyView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h2>Historial general</h2><p class="screen-description">Consulta los movimientos y cambios registrados en la operación.</p></div></div>
-<div class="data-panel"><div class="data-panel-head"><div><h3>Registro de actividad</h3><p>Fecha, operación, responsable y detalle.</p></div><div class="data-filters"><input id="historySearch" type="search" placeholder="Buscar movimiento"><select id="historyFilter"><option value="">Todos los movimientos</option><option>Empleado</option><option>Mesa</option><option>Inventario</option><option>Caja</option></select></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA Y HORA</th><th>TIPO</th><th>OPERACIÓN</th><th>RESPONSABLE</th><th>DETALLE</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Registro de actividad</h3><p>Fecha, operación, responsable y detalle.</p></div><div class="data-filters"><input id="historySearch" type="search" placeholder="Buscar movimiento"><select id="historyFilter"><option value="">Todos los movimientos</option><option value="bd_empleados">Empleados</option><option value="bd_cuentas">Mesas y cuentas</option><option value="bd_movimientos_inventario">Inventario</option><option value="bd_caja_sesiones">Caja</option><option value="bd_ventas">Ventas</option></select></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA Y HORA</th><th>TIPO</th><th>OPERACIÓN</th><th>RESPONSABLE</th><th>DETALLE</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 <section class="view" id="tablesView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">SERVICIO</p><h2>Mesas y cuentas abiertas</h2><p class="screen-description">Control de cuentas por mesa, cliente y responsable.</p></div></div>
 <div class="summary-grid"><article class="summary-card"><span class="summary-label">CUENTAS ABIERTAS</span><strong id="tableOpenCount">0</strong><small>En servicio</small></article><article class="summary-card"><span class="summary-label">TOTAL ABIERTO</span><strong id="tableOpenTotal">$0.00</strong><small>Importe pendiente</small></article></div>
 <div class="data-panel"><div class="data-panel-head"><div><h3>Abrir cuenta</h3><p>Registra una mesa o servicio nuevo.</p></div></div><form class="data-form" id="tableForm"><label>Mesa / referencia<input name="table" required placeholder="Ej. Mesa 4 o Mostrador"></label><label>Cliente<input name="customer" placeholder="Nombre del cliente"></label><label>Responsable<select name="employee" id="tableEmployee"></select></label><label>Importe inicial<input name="total" type="number" min="0" step=".01" value="0"></label><button class="button button-primary" type="submit">ABRIR CUENTA</button></form></div>
@@ -74,8 +89,8 @@
 <div class="data-panel"><div class="data-panel-head"><div><h3>Abrir caja / asignar responsable</h3><p>Registra la sesión y el fondo inicial.</p></div></div><form class="data-form" id="cashboxForm"><label>Nombre de caja<input name="name" required placeholder="Ej. Caja principal"></label><label>Responsable<select name="employee" id="cashboxEmployee" required></select></label><label>Fondo inicial<input name="opening" type="number" min="0" step=".01" required value="0"></label><button class="button button-primary" type="submit">ABRIR CAJA</button></form></div>
 <div class="data-panel"><div class="data-panel-head"><div><h3>Registro de cajas</h3><p>Consulta estado, responsable y sesión.</p></div></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>CAJA</th><th>RESPONSABLE</th><th>APERTURA</th><th>FONDO INICIAL</th><th>ESTADO</th><th>CIERRE</th></tr></thead><tbody id="cashboxRows"></tbody></table></div></div></section>
 <section class="view" id="cashsalesView" hidden><div class="back-row"><button class="back-button" data-view="home">← Resumen</button></div><div class="section-heading"><div><p class="eyebrow">REVISIÓN DE INGRESOS</p><h2>Ventas por caja</h2><p class="screen-description">Revisa operaciones agrupadas por caja, responsable y forma de pago.</p></div></div>
-<div class="data-panel"><div class="data-panel-head"><div><h3>Registrar venta para consulta</h3><p>Asocia la operación a una caja y a su responsable.</p></div></div><form class="data-form" id="cashSaleForm"><label>Caja<select name="cashbox" id="saleCashbox" required></select></label><label>Folio<input name="folio" required></label><label>Forma de pago<select name="method"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></label><label>Importe<input name="total" type="number" min=".01" step=".01" required></label><label>Detalle<input name="detail" placeholder="Concepto / referencia"></label><button class="button button-primary" type="submit">REGISTRAR VENTA</button></form></div>
-<div class="data-panel"><div class="data-panel-head"><div><h3>Consulta de ventas</h3><p>Filtra por caja y forma de pago.</p></div><div class="data-filters"><select id="salesCashboxFilter"><option value="">Todas las cajas</option></select><select id="salesMethodFilter"><option value="">Todos los pagos</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select></div></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Registrar venta para consulta</h3><p>Asocia la operación a una caja y a su responsable.</p></div></div><form class="data-form" id="cashSaleForm"><label>Caja<select name="cashbox" id="saleCashbox" required></select></label><label>Folio<input name="folio" required></label><label>Forma de pago<select name="method"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></label><label>Importe<input name="total" type="number" min=".01" step=".01" required></label><label>Detalle<input name="detail" placeholder="Concepto / referencia"></label><button class="button button-primary" type="submit">REGISTRAR VENTA</button></form></div>
+<div class="data-panel"><div class="data-panel-head"><div><h3>Consulta de ventas</h3><p>Filtra por caja y forma de pago.</p></div><div class="data-filters"><select id="salesCashboxFilter"><option value="">Todas las cajas</option></select><select id="salesMethodFilter"><option value="">Todos los pagos</option><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></div></div>
 <div class="summary-grid compact"><article class="summary-card"><span class="summary-label">VENTAS FILTRADAS</span><strong id="cashSalesTotal">$0.00</strong><small>Importe acumulado</small></article><article class="summary-card"><span class="summary-label">OPERACIONES</span><strong id="cashSalesCount">0</strong><small>Registros encontrados</small></article></div>
 <div class="data-table-wrap"><table class="data-table"><thead><tr><th>FECHA</th><th>FOLIO</th><th>CAJA</th><th>RESPONSABLE</th><th>PAGO</th><th>DETALLE</th><th>TOTAL</th></tr></thead><tbody id="cashSalesRows"></tbody></table></div></div></section>
 </main></section></div>
