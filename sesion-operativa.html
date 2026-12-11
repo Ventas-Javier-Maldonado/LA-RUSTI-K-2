@@ -3,130 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1720">
-<title>Sesión operativa | LA RUSTI-K</title>
+<meta name="theme-color" content="#07121a">
+<title>Acceso operativo | LA RUSTI-K</title>
 <style>
-:root{color-scheme:dark;--bg:#07121a;--panel:#101f2a;--line:#263b49;--text:#edf2f5;--muted:#9eabb4;--yellow:#f1c232;--green:#55c995;--red:#ffaaa6}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
-main{width:min(100%,480px);padding:28px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.brand{color:var(--yellow);font-size:12px;font-weight:700;letter-spacing:2px}
-h1{margin:10px 0 8px;font-size:27px}
-p{color:var(--muted);line-height:1.5}
-label{display:grid;gap:7px;margin:15px 0;color:#cbd5db;font-size:13px}
-input{width:100%;min-height:45px;padding:11px;border:1px solid var(--line);border-radius:8px;background:#07121a;color:var(--text);font:inherit}
-button{width:100%;min-height:46px;margin-top:12px;padding:12px;border:0;border-radius:8px;background:var(--yellow);color:#111;font-weight:700;cursor:pointer}
-button.secondary{border:1px solid var(--line);background:#172a37;color:var(--text)}
-button:disabled{opacity:.5;cursor:wait}
-.status{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
-.status.error{border-color:#713c3a;color:var(--red)}
-.status.ok{border-color:#285c48;color:var(--green)}
-.hidden{display:none!important}
+body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center;background:#07121a;color:#edf2f5;font:15px Arial,sans-serif}
+main{width:min(100%,460px);padding:28px;border:1px solid #263b49;border-radius:16px;background:#101f2a}
+.brand{color:#f1c232;font-size:12px;font-weight:700;letter-spacing:2px}
+h1{margin:10px 0 8px;font-size:26px}
+p{color:#9eabb4;line-height:1.6}
+a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:8px 8px 0 0;padding:0 16px;border-radius:8px;background:#f1c232;color:#111923;text-decoration:none;font-weight:700}
+a.secondary{background:#172a37;color:#edf2f5;border:1px solid #344a5b}
 </style>
 </head>
 <body>
 <main>
 <div class="brand">LA RUSTI-K BURGER 2</div>
-<h1>Sesión operativa</h1>
-<p id="areaDescription">Salón y mesas. Inicia sesión con tu cuenta autorizada para registrar operaciones bajo tu responsabilidad.</p>
-<form id="loginForm">
-<label>Correo electrónico<input id="email" type="email" autocomplete="username" required maxlength="254"></label>
-<label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
-<button id="loginButton" type="submit">INICIAR SESIÓN Y ACTIVAR ÁREA</button>
-</form>
-<div id="activePanel" class="hidden">
-<div class="status ok" id="activeMessage"></div>
-<button id="closeSession" class="secondary" type="button">CERRAR MI SESIÓN OPERATIVA</button>
-<button id="signOut" class="secondary" type="button">CERRAR SESIÓN DE LA CUENTA</button>
-</div>
-<div id="message" class="status" role="status" aria-live="polite">Verificando acceso…</div>
+<h1>EL QR YA NO SE UTILIZA PARA OPERAR</h1>
+<p>El código QR está reservado exclusivamente para registrar la entrada y salida del personal.</p>
+<p>Para abrir una caja, ingresa desde tu celular con tu correo y contraseña. El sistema comprobará la caja que administración te asignó y tus permisos.</p>
+<a href="./caja.html">ENTRAR A MI CAJA</a>
+<a class="secondary" href="./asistencia.html">CHECADOR DE ASISTENCIA</a>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-(function(){
-"use strict";
-const SUPABASE_URL="https://ofrhornuybsxqtmlmuqw.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_f6wYBCnKGo4eKRZWqNSm4Q_2T9zdG8u";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const $=id=>document.getElementById(id);
-const params=new URLSearchParams(location.search);
-const code=(params.get("codigo")||"").trim();
-let sessionId=null;
-let switchAfterClose=false;
-function message(text,type){$("message").textContent=text;$("message").className="status"+(type?" "+type:"");}
-async function activate(){
- if(!code){message("Falta el código del área. Escanea el QR colocado en el salón.", "error");return;}
- const {data:userData,error:userError}=await db.auth.getUser();
- if(userError)throw userError;
- const {data:area,error:areaError}=await db.from("bd_areas_qr").select("id,nombre,tipo").eq("codigo",code).eq("activo",true).single();
- if(areaError)throw areaError;
- const {data:existing,error:existingError}=await db.from("bd_sesiones_operativas").select("id,inicio,area_qr_id").eq("usuario_id",userData.user.id).eq("estado","abierta").maybeSingle();
- if(existingError)throw existingError;
- const now=Date.now();
- const fresh=existing&&new Date(existing.inicio).getTime()>now-24*60*60*1000;
- if(existing&&(existing.area_qr_id!==area.id||!fresh)){
-  sessionId=existing.id;
-  switchAfterClose=true;
-  const {data:previousArea}=await db.from("bd_areas_qr").select("nombre").eq("id",existing.area_qr_id).maybeSingle();
-  $("loginForm").classList.add("hidden");
-  $("activePanel").classList.remove("hidden");
-  $("closeSession").textContent="CERRAR SESIÓN ANTERIOR Y ENTRAR AL SALÓN";
-  $("activeMessage").textContent="Tienes una sesión anterior en "+(previousArea?.nombre||"otra área")+". Ciérrala para activar la sesión de Salón y mesas.";
-  message("Es necesario cerrar la sesión operativa anterior antes de cambiar de área.");
-  return;
- }
- if(existing){
-  sessionId=existing.id;
- }else{
-  const result=await db.rpc("bd_iniciar_sesion_qr",{p_codigo_qr:code,p_dispositivo_id:null});
-  if(result.error)throw result.error;
-  sessionId=result.data.sesion_id;
- }
- switchAfterClose=false;
- $("closeSession").textContent="CERRAR MI SESIÓN OPERATIVA";
- $("loginForm").classList.add("hidden");
- $("activePanel").classList.remove("hidden");
- $("activeMessage").textContent="Sesión activa: "+area.nombre+". Mantén esta cuenta en tu dispositivo durante tu turno.";
- message(existing?"Ya tenías una sesión operativa activa en esta área.":"Área activada correctamente. Ya puedes regresar al panel y operar con esta cuenta.", "ok");
-}
-$("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const button=$("loginButton");button.disabled=true;button.textContent="VERIFICANDO…";message("");
- try{
-  const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-  if(error)throw error;
-  await activate();
- }catch(error){message(error.message||"No fue posible activar la sesión.", "error");}
- finally{button.disabled=false;button.textContent="INICIAR SESIÓN Y ACTIVAR ÁREA";}
-});
-$("closeSession").addEventListener("click",async()=>{
- const button=$("closeSession");button.disabled=true;
- try{
-  const {error}=await db.rpc("bd_cerrar_sesion_operativa",{p_sesion_id:sessionId,p_observaciones:"Cierre desde página de sesión operativa"});
-  if(error)throw error;
-  sessionId=null;
-  if(switchAfterClose){
-   switchAfterClose=false;
-   await activate();
-  }else{
-   $("activePanel").classList.add("hidden");$("loginForm").classList.remove("hidden");
-   message("Sesión operativa cerrada correctamente. Para volver a operar, escanea el QR e inicia una nueva sesión.","ok");
-  }
- }catch(error){message(error.message||"No fue posible cerrar la sesión.","error");}
- finally{button.disabled=false;}
-});
-$("signOut").addEventListener("click",async()=>{
- try{if(sessionId)throw new Error("Primero cierra tu sesión operativa.");const {error}=await db.auth.signOut();if(error)throw error;location.reload();}
- catch(error){message(error.message,"error");}
-});
-(async()=>{
- try{
-  if(!code){message("Código QR no válido. Escanea el QR del salón.","error");return;}
-  const {data}=await db.auth.getSession();
-  if(data.session)await activate();else message("Escanea el QR y entra con tu correo y contraseña de empleado.");
- }catch(error){message(error.message||"No fue posible recuperar la sesión.","error");}
-})();
-})();
-</script>
 </body>
 </html>
