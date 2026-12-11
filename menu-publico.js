@@ -1,3 +1,4 @@
+/* DESPLIEGUE FINAL 2026-12-11 · CACHÉ 09 */
 /* LA RUSTI-K · MENÚ PÚBLICO Y PEDIDOS */
 (function(){
 "use strict";
