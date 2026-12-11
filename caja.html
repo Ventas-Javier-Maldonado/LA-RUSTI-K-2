@@ -37,33 +37,72 @@
 <div class="aside-bottom"><a class="back" href="./mi-negocio.html">← Volver a Mi negocio</a></div>
 </aside>
 <main class="main">
-<header class="top"><div><p class="eyebrow">LA RUSTI-K 2 · ADMINISTRACIÓN</p><h1 id="title">Resumen de caja</h1></div><span class="demo">OPERACIÓN DE CAJA</span></header>
+<header class="top"><div><p class="eyebrow">LA RUSTI-K 2 · ADMINISTRACIÓN</p><h1 id="title">Resumen de caja</h1></div><span class="demo">VISTA DE DISEÑO · DATOS DE EJEMPLO</span></header>
 <div class="content">
 <section class="page active" id="resumen">
-<div class="intro"><div><h2>Resumen operativo</h2><p>Vista general del movimiento financiero del negocio.</p></div><div class="actions"><button class="btn" id="today">Hoy</button><button class="btn primary" data-go="multicaja">Administrar cajas</button></div></div>
+<div class="intro"><div><h2>Resumen operativo</h2><p>Vista general del movimiento financiero del negocio.</p></div><div class="actions"><button class="btn" id="today">Hoy · 10 dic 2026</button><button class="btn primary" data-go="multicaja">Administrar cajas</button></div></div>
 <div class="stats">
-<article class="stat"><span>VENTAS DEL DÍA</span><strong id="summarySales">$0.00</strong><small>Operaciones registradas</small></article>
-<article class="stat"><span>GASTOS DEL DÍA</span><strong id="expenseDay">$0.00</strong><small>Gastos registrados</small></article><article class="stat"><span>GASTOS DEL MES</span><strong id="expenseMonth">$0.00</strong><small>Gastos registrados</small></article><article class="stat"><span>MAYOR CATEGORÍA</span><strong id="expenseCategory">—</strong><small>Por importe</small></article><article class="stat"><span>REGISTROS DEL MES</span><strong id="expenseCount">0</strong><small>Movimientos</small></article></div>
-<div class="panel"><div class="panel-head"><h3>Movimientos recientes</h3><span class="muted">Clasificación por concepto</span></div><div class="table-wrap"><table id="expensesTable"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>CATEGORÍA</th><th>CAJA</th><th>RESPONSABLE</th><th>IMPORTE</th></tr></thead><tbody><tr><td colspan="6" class="empty">No hay gastos registrados.</td></tr></tbody></table></div></div>
+<article class="stat"><span>VENTAS DEL DÍA</span><strong>$8,450.00</strong><small>12 operaciones registradas · ejemplo</small></article>
+<article class="stat"><span>GASTOS DEL DÍA</span><strong>$1,280.00</strong><small>4 movimientos · ejemplo</small></article>
+<article class="stat"><span>COMPRAS DEL DÍA</span><strong>$2,100.00</strong><small>2 compras · ejemplo</small></article>
+<article class="stat"><span>RESULTADO DEL DÍA</span><strong>$5,070.00</strong><small>Ventas menos gastos y compras</small></article>
+</div>
+<div class="grid2">
+<div class="panel"><div class="panel-head"><h3>Últimas ventas</h3><button class="btn" data-go="ventas">Ver todas</button></div><div class="table-wrap"><table><thead><tr><th>HORA</th><th>FOLIO</th><th>TIPO</th><th>PAGO</th><th>TOTAL</th></tr></thead><tbody><tr><td>20:42</td><td>#RK-012</td><td>Mesa 4</td><td>Efectivo</td><td>$680.00</td></tr><tr><td>20:15</td><td>#RK-011</td><td>Para llevar</td><td>Tarjeta</td><td>$425.00</td></tr><tr><td>19:58</td><td>#RK-010</td><td>Domicilio</td><td>Transferencia</td><td>$310.00</td></tr><tr><td>19:31</td><td>#RK-009</td><td>Mesa 2</td><td>Efectivo</td><td>$790.00</td></tr></tbody></table></div></div>
+<div class="panel"><h3>Estado de cajas</h3><div class="tiles"><article class="tile"><span class="muted">CAJA PRINCIPAL</span><span class="amount">$3,250</span><span class="status">Abierta · Ejemplo</span></article><article class="tile"><span class="muted">CAJA MOSTRADOR</span><span class="amount">$1,480</span><span class="status">Abierta · Ejemplo</span></article></div><p class="notice">Los importes y estados son ilustrativos. No representan dinero real ni movimientos guardados.</p></div>
+</div>
+</section>
+<section class="page" id="ventas">
+<div class="intro"><div><h2>Ventas</h2><p>Consulta, filtra y revisa el detalle de cada operación.</p></div><div class="actions"><button class="btn" data-go="multicaja">Ver cajas</button><button class="btn primary" data-action="sale">＋ Registrar venta</button></div></div>
+<div class="stats"><article class="stat"><span>VENTAS REGISTRADAS</span><strong>12</strong><small>Durante el día · ejemplo</small></article><article class="stat"><span>VENTA PROMEDIO</span><strong>$704</strong><small>Ticket promedio</small></article><article class="stat"><span>EFECTIVO</span><strong>$4,200</strong><small>Ejemplo</small></article><article class="stat"><span>OTROS PAGOS</span><strong>$4,250</strong><small>Tarjeta y transferencia</small></article></div>
+<div class="panel"><div class="filters"><input id="saleSearch" placeholder="Buscar folio, mesa o cliente"><select id="saleMethod"><option value="">Todos los pagos</option><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option></select><select id="saleStatus"><option value="">Todos los estados</option><option>Pagada</option><option>Cancelada</option></select></div><div class="table-wrap"><table id="salesTable"><thead><tr><th>FOLIO</th><th>FECHA / HORA</th><th>ORIGEN</th><th>CAJA</th><th>FORMA DE PAGO</th><th>ESTADO</th><th>TOTAL</th></tr></thead><tbody>
+<tr><td>#RK-012</td><td>10/12/2026 · 20:42</td><td>Mesa 4</td><td>Principal</td><td>Efectivo</td><td><span class="status">Pagada</span></td><td>$680.00</td></tr>
+<tr><td>#RK-011</td><td>10/12/2026 · 20:15</td><td>Para llevar</td><td>Mostrador</td><td>Tarjeta</td><td><span class="status">Pagada</span></td><td>$425.00</td></tr>
+<tr><td>#RK-010</td><td>10/12/2026 · 19:58</td><td>Domicilio</td><td>Principal</td><td>Transferencia</td><td><span class="status">Pagada</span></td><td>$310.00</td></tr>
+<tr><td>#RK-009</td><td>10/12/2026 · 19:31</td><td>Mesa 2</td><td>Principal</td><td>Efectivo</td><td><span class="status">Pagada</span></td><td>$790.00</td></tr>
+<tr><td>#RK-008</td><td>10/12/2026 · 19:10</td><td>Mesa 1</td><td>Mostrador</td><td>Efectivo</td><td><span class="status closed">Cancelada</span></td><td>$250.00</td></tr>
+</tbody></table></div></div>
+</section>
+<section class="page" id="multicaja">
+<div class="intro"><div><h2>Multi Caja</h2><p>Administra puntos de cobro, aperturas, retiros, entradas y cortes.</p></div><button class="btn primary" id="newCash">＋ Nueva caja</button></div>
+<div class="stats"><article class="stat"><span>CAJAS REGISTRADAS</span><strong>2</strong><small>Ejemplo</small></article><article class="stat"><span>CAJAS ABIERTAS</span><strong>2</strong><small>Ejemplo</small></article><article class="stat"><span>EFECTIVO EN CAJAS</span><strong>$4,730</strong><small>Saldo esperado · ejemplo</small></article><article class="stat"><span>SESIONES ACTIVAS</span><strong>2</strong><small>Responsables asignados</small></article></div>
+<div class="tiles">
+<article class="tile"><span class="status">ABIERTA · EJEMPLO</span><h3>Caja principal</h3><p>Responsable: Encargado de turno<br>Última apertura: 10/12/2026 · 13:00</p><span class="amount">$3,250.00</span><div class="actions"><button class="btn" data-action="movement">Entrada / retiro</button><button class="btn primary" data-action="cut">Realizar corte</button></div></article>
+<article class="tile"><span class="status">ABIERTA · EJEMPLO</span><h3>Caja mostrador</h3><p>Responsable: Personal de mostrador<br>Última apertura: 10/12/2026 · 15:30</p><span class="amount">$1,480.00</span><div class="actions"><button class="btn" data-action="movement">Entrada / retiro</button><button class="btn primary" data-action="cut">Realizar corte</button></div></article>
+</div>
+<div class="panel" style="margin-top:14px"><h3>Sesiones recientes</h3><div class="table-wrap"><table><thead><tr><th>CAJA</th><th>RESPONSABLE</th><th>APERTURA</th><th>FONDO INICIAL</th><th>ESTADO</th></tr></thead><tbody><tr><td>Principal</td><td>Encargado de turno</td><td>10/12/2026 13:00</td><td>$1,000</td><td><span class="status">Abierta</span></td></tr><tr><td>Mostrador</td><td>Personal de mostrador</td><td>10/12/2026 15:30</td><td>$500</td><td><span class="status">Abierta</span></td></tr><tr><td>Principal</td><td>Encargado de turno</td><td>09/12/2026 12:45</td><td>$1,000</td><td><span class="status closed">Cerrada</span></td></tr></tbody></table></div></div>
+</section>
+<section class="page" id="compras">
+<div class="intro"><div><h2>Compras</h2><p>Control de proveedores, compras recibidas y pagos a proveedores.</p></div><button class="btn primary" data-action="purchase">＋ Registrar compra</button></div>
+<div class="stats"><article class="stat"><span>COMPRAS DEL MES</span><strong>$18,450</strong><small>Ejemplo</small></article><article class="stat"><span>COMPRAS PENDIENTES</span><strong>2</strong><small>Por revisar</small></article><article class="stat"><span>PROVEEDORES</span><strong>8</strong><small>Registrados · ejemplo</small></article><article class="stat"><span>ÚLTIMA COMPRA</span><strong>$2,100</strong><small>10 diciembre</small></article></div>
+<div class="panel"><div class="panel-head"><h3>Compras recientes</h3><button class="btn" data-action="purchase">Registrar compra</button></div><div class="table-wrap"><table id="purchasesTable"><thead><tr><th>FOLIO</th><th>FECHA</th><th>PROVEEDOR</th><th>CONCEPTO</th><th>PAGO</th><th>TOTAL</th><th>ESTADO</th></tr></thead><tbody><tr><td>CP-024</td><td>10/12/2026</td><td>Distribuidora de carnes</td><td>Carne y pollo</td><td>Transferencia</td><td>$1,450</td><td><span class="status">Recibida</span></td></tr><tr><td>CP-023</td><td>10/12/2026</td><td>Abarrotes del puerto</td><td>Insumos generales</td><td>Efectivo</td><td>$650</td><td><span class="status">Pagada</span></td></tr><tr><td>CP-022</td><td>09/12/2026</td><td>Bebidas y más</td><td>Refrescos</td><td>Pendiente</td><td>$890</td><td><span class="status pending">Por pagar</span></td></tr></tbody></table></div></div>
+</section>
+<section class="page" id="gastos">
+<div class="intro"><div><h2>Gastos</h2><p>Registra salidas de dinero que no corresponden a compras de mercancía.</p></div><button class="btn primary" data-action="expense">＋ Registrar gasto</button></div>
+<div class="stats"><article class="stat"><span>GASTOS DEL DÍA</span><strong>$1,280</strong><small>Ejemplo</small></article><article class="stat"><span>GASTOS DEL MES</span><strong>$9,640</strong><small>Ejemplo</small></article><article class="stat"><span>MAYOR CATEGORÍA</span><strong>Servicios</strong><small>Ejemplo</small></article><article class="stat"><span>REGISTROS DEL MES</span><strong>26</strong><small>Ejemplo</small></article></div>
+<div class="panel"><div class="panel-head"><h3>Movimientos recientes</h3><span class="muted">Clasificación por concepto</span></div><div class="table-wrap"><table id="expensesTable"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>CATEGORÍA</th><th>CAJA</th><th>RESPONSABLE</th><th>IMPORTE</th></tr></thead><tbody><tr><td>10/12/2026</td><td>Gas LP</td><td>Servicios</td><td>Principal</td><td>Encargado</td><td>$480</td></tr><tr><td>10/12/2026</td><td>Hielo</td><td>Operación</td><td>Mostrador</td><td>Encargado</td><td>$300</td></tr><tr><td>10/12/2026</td><td>Traslado</td><td>Transporte</td><td>Principal</td><td>Encargado</td><td>$200</td></tr><tr><td>09/12/2026</td><td>Servicio de agua</td><td>Servicios</td><td>Principal</td><td>Propietario</td><td>$300</td></tr></tbody></table></div></div>
 </section>
 <section class="page" id="reportes">
 <div class="intro"><div><h2>Reportes</h2><p>Lectura de resultados por periodo y comportamiento de ingresos y egresos.</p></div><div class="actions"><select class="btn" id="period"><option>Esta semana</option><option>Este mes</option><option>Este año</option></select><button class="btn" id="exportReport">Exportar CSV</button></div></div>
-<div class="stats"><article class="stat"><span>INGRESOS</span><strong id="reportIncome">$0.00</strong><small>Ventas registradas</small></article><article class="stat"><span>COMPRAS</span><strong id="reportPurchases">$0.00</strong><small>Compras registradas</small></article><article class="stat"><span>GASTOS</span><strong id="reportExpenses">$0.00</strong><small>Gastos registrados</small></article><article class="stat"><span>RESULTADO</span><strong id="reportResult">$0.00</strong><small>Ingresos menos egresos</small></article></div>
-<div class="grid2"><div class="panel"><h3>Ventas registradas</h3><div class="barlist" id="reportSalesBars"><div class="empty">Sin ventas para mostrar.</div></div></div><div class="panel"><h3>Distribución de egresos</h3><div class="barlist" id="reportExpenseBars"><div class="empty">Sin egresos para mostrar.</div></div></div></div>\n </section>
+<div class="stats"><article class="stat"><span>INGRESOS</span><strong>$52,800</strong><small>Periodo de ejemplo</small></article><article class="stat"><span>COMPRAS</span><strong>$18,450</strong><small>Periodo de ejemplo</small></article><article class="stat"><span>GASTOS</span><strong>$9,640</strong><small>Periodo de ejemplo</small></article><article class="stat"><span>RESULTADO</span><strong>$24,710</strong><small>No equivale a utilidad contable</small></article></div>
+<div class="grid2"><div class="panel"><h3>Ventas por día</h3><div class="barlist"><div class="barrow"><span>Lunes</span><div class="track"><div class="fill" style="width:54%"></div></div><b>$5.4k</b></div><div class="barrow"><span>Martes</span><div class="track"><div class="fill" style="width:72%"></div></div><b>$7.2k</b></div><div class="barrow"><span>Miércoles</span><div class="track"><div class="fill" style="width:64%"></div></div><b>$6.4k</b></div><div class="barrow"><span>Jueves</span><div class="track"><div class="fill" style="width:86%"></div></div><b>$8.6k</b></div><div class="barrow"><span>Viernes</span><div class="track"><div class="fill" style="width:100%"></div></div><b>$10k</b></div></div></div><div class="panel"><h3>Distribución de egresos</h3><div class="barlist"><div class="barrow"><span>Compras</span><div class="track"><div class="fill" style="width:75%"></div></div><b>66%</b></div><div class="barrow"><span>Servicios</span><div class="track"><div class="fill" style="width:38%"></div></div><b>22%</b></div><div class="barrow"><span>Operación</span><div class="track"><div class="fill" style="width:20%"></div></div><b>12%</b></div></div></div></div>
+</section>
 <section class="page" id="historial">
 <div class="intro"><div><h2>Historial</h2><p>Bitácora cronológica de ventas, compras, gastos y movimientos de caja.</p></div><button class="btn" id="clearFilters">Limpiar filtros</button></div>
-<div class="panel"><div class="filters"><input id="historySearch" placeholder="Buscar folio, concepto o responsable"><select id="historyType"><option value="">Todos los movimientos</option><option>Venta</option><option>Compra</option><option>Gasto</option><option>Movimiento de caja</option><option>Corte</option></select><input type="date" id="historyDate"></div><div class="table-wrap"><table id="historyTable"><thead><tr><th>FECHA / HORA</th><th>TIPO</th><th>DESCRIPCIÓN</th><th>RESPONSABLE</th><th>CAJA</th><th>IMPORTE</th></tr></thead><tbody><tr><td colspan="6" class="empty">No hay movimientos registrados.</td></tr></tbody></table></div></div>
+<div class="panel"><div class="filters"><input id="historySearch" placeholder="Buscar folio, concepto o responsable"><select id="historyType"><option value="">Todos los movimientos</option><option>Venta</option><option>Compra</option><option>Gasto</option><option>Movimiento de caja</option><option>Corte</option></select><input type="date" id="historyDate"></div><div class="table-wrap"><table id="historyTable"><thead><tr><th>FECHA / HORA</th><th>TIPO</th><th>DESCRIPCIÓN</th><th>RESPONSABLE</th><th>CAJA</th><th>IMPORTE</th></tr></thead><tbody>
+<tr><td>10/12/2026 20:42</td><td>Venta</td><td>Folio #RK-012 · Mesa 4</td><td>Encargado</td><td>Principal</td><td>+$680.00</td></tr><tr><td>10/12/2026 20:20</td><td>Gasto</td><td>Gas LP</td><td>Encargado</td><td>Principal</td><td>-$480.00</td></tr><tr><td>10/12/2026 19:58</td><td>Venta</td><td>Folio #RK-010 · Domicilio</td><td>Mostrador</td><td>Principal</td><td>+$310.00</td></tr><tr><td>10/12/2026 18:40</td><td>Compra</td><td>CP-024 · Carne y pollo</td><td>Propietario</td><td>Principal</td><td>-$1,450.00</td></tr><tr><td>10/12/2026 15:30</td><td>Movimiento de caja</td><td>Fondo inicial</td><td>Mostrador</td><td>Mostrador</td><td>+$500.00</td></tr><tr><td>09/12/2026 22:10</td><td>Corte</td><td>Cierre de caja principal</td><td>Encargado</td><td>Principal</td><td>$3,820.00</td></tr>
+</tbody></table></div></div>
 </section>
-<p class="notice">Los registros se guardan en este dispositivo. La sincronización entre equipos se habilitará al conectar la base de datos del negocio.</p>
+<p class="notice">MODO DE PRUEBA LOCAL: los registros nuevos se guardan únicamente en este navegador. No son operaciones reales ni se sincronizan. La conexión segura se configurará después de terminar las pantallas.</p><p class="notice">MODO DE PRUEBA: los botones sí modifican los datos de demostración guardados en este navegador. No realizan cobros reales ni sincronizan información entre dispositivos. La conexión segura se configurará después de terminar las pantallas.</p>
 </div>
 </main>
 </div>
-<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Nuevo movimiento</h2><p id="modalDescription">Completa los datos para registrar la operación.</p><form id="actionForm"><div id="formFields"></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancelar</button><button type="submit" class="btn primary">Guardar operación</button></div></form></div></div>
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><h2 id="modalTitle">Nuevo movimiento</h2><p id="modalDescription">Completa los datos para agregar un registro de prueba.</p><form id="actionForm"><div id="formFields"></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancelar</button><button type="submit" class="btn primary">Guardar en este dispositivo</button></div></form></div></div>
 <script>
 (function () {
   "use strict";
 
-  const KEY = "rustik2_caja_v3";
+  const KEY = "rustik2_caja_demo_v3";
   const $ = id => document.getElementById(id);
   const money = value => Number(value || 0).toLocaleString("es-MX", {
     style: "currency",
@@ -104,13 +143,16 @@
 
   if (!data || !Array.isArray(data.cashboxes)) {
     data = {
-      cashboxes: [],
+      cashboxes: [
+        { id: 1, name: "Caja principal", balance: 3250, opening: 1000, open: true, responsible: "Encargado de turno" },
+        { id: 2, name: "Caja mostrador", balance: 1480, opening: 500, open: true, responsible: "Personal de mostrador" }
+      ],
       sales: [],
       purchases: [],
       expenses: [],
       movements: [],
       cuts: [],
-      nextId: 1
+      nextId: 30
     };
   }
 
@@ -119,7 +161,7 @@
   data.expenses = Array.isArray(data.expenses) ? data.expenses : [];
   data.movements = Array.isArray(data.movements) ? data.movements : [];
   data.cuts = Array.isArray(data.cuts) ? data.cuts : [];
-  data.nextId = Number(data.nextId || 1);
+  data.nextId = Number(data.nextId || 30);
 
   const save = () => localStorage.setItem(KEY, JSON.stringify(data));
   const baseRows = {};
@@ -139,9 +181,6 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (id === "multicaja") renderCashboxes();
     if (id === "historial") renderHistory();
-    if (id === "ventas") renderSales();
-    if (id === "compras") renderPurchases();
-    if (id === "gastos") renderExpenses();
   }
 
   $("nav").addEventListener("click", event => {
@@ -193,8 +232,8 @@
     }
 
     if (action === "sale") {
-      title = "Registrar venta";
-      description = "Registra el origen, importe, forma de pago y caja responsable.";
+      title = "Registrar venta de prueba";
+      description = "La venta se guarda en este navegador. Solo los pagos en efectivo aumentan el efectivo de la caja.";
       content = '<div class="modal-grid">' +
         field("origin", "Origen / mesa", "text") +
         field("amount", "Total (MXN)", "number") +
@@ -289,7 +328,7 @@
       description,
       amount: Number(amount) || 0,
       cashbox,
-      responsible: "Usuario actual"
+      responsible: "Usuario de prueba"
     });
   }
 
@@ -299,7 +338,7 @@
 
   function addDynamicRows(tableId, rows) {
     const body = $(tableId).querySelector("tbody");
-    body.innerHTML = rows.length ? rows.join("") : baseRows[tableId];
+    body.innerHTML = rows.join("") + baseRows[tableId];
   }
 
   function renderSales() {
@@ -333,7 +372,7 @@
       "<td>" + escapeHTML(record.concept) + "</td>" +
       "<td>" + escapeHTML(record.category) + "</td>" +
       "<td>" + escapeHTML(record.cashbox) + "</td>" +
-      "<td>Usuario actual</td><td>" + money(record.amount) + "</td></tr>"
+      "<td>Usuario de prueba</td><td>" + money(record.amount) + "</td></tr>"
     );
     addDynamicRows("expensesTable", rows);
   }
@@ -366,14 +405,6 @@
         '<div class="actions">' + actionButton + "</div></article>";
     }).join("");
 
-    tiles.innerHTML = tiles.innerHTML || '<div class="empty">No hay cajas registradas.</div>';
-    const summaryTiles = $("summaryCashboxes");
-    summaryTiles.innerHTML = data.cashboxes.filter(box => box.open).map(box => '<article class="tile"><span class="muted">' + escapeHTML(box.name) + '</span><h3>' + escapeHTML(box.responsible || "Sin asignar") + '</h3><span class="amount">' + money(box.balance) + '</span><span class="status">ABIERTA</span></article>').join("") || '<div class="empty">No hay cajas abiertas.</div>';
-    $("cashSessionRows").innerHTML = data.cashboxes.map(box => '<tr><td>' + escapeHTML(box.name) + '</td><td>' + escapeHTML(box.responsible || "Sin asignar") + '</td><td>' + escapeHTML(box.opened || "—") + '</td><td>' + money(box.opening) + '</td><td><span class="status ' + (box.open ? "" : "closed") + '">' + (box.open ? "Abierta" : "Cerrada") + '</span></td></tr>').join("") || '<tr><td colspan="5" class="empty">No hay sesiones registradas.</td></tr>';
-    tiles.innerHTML = tiles.innerHTML || '<div class="empty">No hay cajas registradas.</div>';
-    const summaryTiles = $("summaryCashboxes");
-    summaryTiles.innerHTML = data.cashboxes.filter(box => box.open).map(box => '<article class="tile"><span class="muted">' + escapeHTML(box.name) + '</span><h3>' + escapeHTML(box.responsible || "Sin asignar") + '</h3><span class="amount">' + money(box.balance) + '</span><span class="status">ABIERTA</span></article>').join("") || '<div class="empty">No hay cajas abiertas.</div>';
-    $("cashSessionRows").innerHTML = data.cashboxes.map(box => '<tr><td>' + escapeHTML(box.name) + '</td><td>' + escapeHTML(box.responsible || "Sin asignar") + '</td><td>' + escapeHTML(box.opened || "—") + '</td><td>' + money(box.opening) + '</td><td><span class="status ' + (box.open ? "" : "closed") + '">' + (box.open ? "Abierta" : "Cerrada") + '</span></td></tr>').join("") || '<tr><td colspan="5" class="empty">No hay sesiones registradas.</td></tr>';
     tiles.querySelectorAll("[data-box-action]").forEach(button => {
       button.addEventListener("click", () => openModal(button.dataset.boxAction, {
         box: button.dataset.box
@@ -393,39 +424,17 @@
 
   function renderSummary() {
     const stats = document.querySelectorAll("#resumen .stat strong");
-    const sales = data.sales.reduce((sum, record) => sum + Number(record.amount || 0), 0);
-    const expenses = data.expenses.reduce((sum, record) => sum + Number(record.amount || 0), 0);
-    const purchases = data.purchases.reduce((sum, record) => sum + Number(record.amount || 0), 0);
+    const sales = data.sales.reduce((sum, record) => sum + Number(record.amount || 0), 8450);
+    const expenses = data.expenses.reduce((sum, record) => sum + Number(record.amount || 0), 1280);
+    const purchases = data.purchases.reduce((sum, record) => sum + Number(record.amount || 0), 2100);
     if (stats.length === 4) {
       stats[0].textContent = money(sales);
       stats[1].textContent = money(expenses);
       stats[2].textContent = money(purchases);
       stats[3].textContent = money(sales - expenses - purchases);
     }
-    const today = localDate();
-    $("today").textContent = "Hoy · " + new Date().toLocaleDateString("es-MX");
-    $("salesCount").textContent = data.sales.length;
-    $("salesAverage").textContent = money(data.sales.length ? sales / data.sales.length : 0);
-    $("salesCash").textContent = money(data.sales.filter(x => x.method === "Efectivo").reduce((a,x)=>a+Number(x.amount||0),0));
-    $("salesOther").textContent = money(data.sales.filter(x => x.method !== "Efectivo").reduce((a,x)=>a+Number(x.amount||0),0));
-    $("latestSalesTable").innerHTML = data.sales.slice(0,4).map(x=>'<tr><td>'+escapeHTML(new Date(x.date).toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"}))+'</td><td>'+escapeHTML(x.folio)+'</td><td>'+escapeHTML(x.origin)+'</td><td>'+escapeHTML(x.method)+'</td><td>'+money(x.amount)+'</td></tr>').join("") || '<tr><td colspan="5" class="empty">No hay ventas registradas.</td></tr>';
-    const month = today.slice(0,7);
-    const monthPurchases = data.purchases.filter(x=>String(x.date).slice(0,7)===month);
-    $("purchaseMonth").textContent=money(monthPurchases.reduce((a,x)=>a+Number(x.amount||0),0));
-    $("purchasePending").textContent=monthPurchases.filter(x=>x.method==="Pendiente").length;
-    $("providersCount").textContent=new Set(data.purchases.map(x=>x.provider).filter(Boolean)).size;
-    $("purchaseLast").textContent=money(data.purchases[0]?.amount||0);
-    const monthExpenses=data.expenses.filter(x=>String(x.date).slice(0,7)===month);
-    $("expenseDay").textContent=money(data.expenses.filter(x=>String(x.date)===today).reduce((a,x)=>a+Number(x.amount||0),0));
-    $("expenseMonth").textContent=money(monthExpenses.reduce((a,x)=>a+Number(x.amount||0),0));
-    $("expenseCount").textContent=monthExpenses.length;
-    const categories={};monthExpenses.forEach(x=>categories[x.category]=(categories[x.category]||0)+Number(x.amount||0));
-    $("expenseCategory").textContent=Object.entries(categories).sort((a,b)=>b[1]-a[1])[0]?.[0]||"—";
-    $("reportIncome").textContent=money(sales);
-    $("reportPurchases").textContent=money(purchases);
-    $("reportExpenses").textContent=money(expenses);
-    $("reportResult").textContent=money(sales-expenses-purchases);
   }
+
   function applyFilters(inputId, tableId, selectId, dateId) {
     const input = $(inputId);
     const table = $(tableId);
@@ -520,8 +529,7 @@
         balance: amount,
         opening: amount,
         open: true,
-        responsible: values.responsible,
-        opened: new Date().toLocaleString("es-MX")
+        responsible: values.responsible
       });
       log("Apertura", "Apertura de " + name, amount, name);
       show("multicaja");
@@ -535,7 +543,6 @@
       target.opening = amount;
       target.open = true;
       target.responsible = values.responsible;
-      target.opened = new Date().toLocaleString("es-MX");
       log("Apertura", "Nueva sesión de " + target.name, amount, target.name);
       show("multicaja");
     } else if (currentAction === "movement") {
