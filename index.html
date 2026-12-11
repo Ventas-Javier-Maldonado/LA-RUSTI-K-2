@@ -2784,6 +2784,8 @@ const DEFAULT_CATALOG = {
   sodas: sodas.slice(),
   specials: specials.slice()
 };
+window.RUSTIK_DEFAULT_CATALOG = DEFAULT_CATALOG;
+
 
 function syncLocalCatalog() {
   let saved = [];
@@ -2811,7 +2813,8 @@ function syncLocalCatalog() {
 
   Object.keys(targets).forEach(function (section) {
     const target = targets[section];
-    const combined = DEFAULT_CATALOG[section].map(function (item) {
+    const initialized = localStorage.getItem("rustik2_catalog_initialized_v1") === "1";
+     const combined = (initialized ? [] : DEFAULT_CATALOG[section]).map(function (item) {
       return Array.isArray(item) ? item.slice() : Object.assign({}, item);
     });
     const products = saved.filter(function (product) {
