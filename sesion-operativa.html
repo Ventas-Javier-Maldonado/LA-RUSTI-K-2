@@ -55,13 +55,25 @@ let sessionId=null;
 function message(text,type){$("message").textContent=text;$("message").className="status"+(type?" "+type:"");}
 async function activate(){
  if(!code){message("Falta el código del área. Escanea el QR colocado en el salón.", "error");return;}
- const {data,error}=await db.rpc("bd_iniciar_sesion_qr",{p_codigo_qr:code,p_dispositivo_id:null});
- if(error)throw error;
+ const {data:userData,error:userError}=await db.auth.getUser();
+ if(userError)throw userError;
+ const {data:area,error:areaError}=await db.from("bd_areas_qr").select("id,nombre,tipo").eq("codigo",code).eq("activo",true).single();
+ if(areaError)throw areaError;
+ const {data:existing,error:existingError}=await db.from("bd_sesiones_operativas").select("id,inicio,area_qr_id").eq("usuario_id",userData.user.id).eq("area_qr_id",area.id).eq("estado","abierta").maybeSingle();
+ if(existingError)throw existingError;
+ let data;
+ if(existing){
+  data={sesion_id:existing.id,area:area.nombre,inicio:existing.inicio};
+ }else{
+  const result=await db.rpc("bd_iniciar_sesion_qr",{p_codigo_qr:code,p_dispositivo_id:null});
+  if(result.error)throw result.error;
+  data=result.data;
+ }
  sessionId=data.sesion_id;
  $("loginForm").classList.add("hidden");
  $("activePanel").classList.remove("hidden");
  $("activeMessage").textContent="Sesión activa: "+data.area+". Inicio: "+new Date(data.inicio).toLocaleString("es-MX")+". Mantén esta cuenta en tu dispositivo durante tu turno.";
- message("Área activada correctamente. Ya puedes regresar al panel y operar con esta cuenta.", "ok");
+ message(existing?"Ya tenías una sesión operativa activa en esta área.":"Área activada correctamente. Ya puedes regresar al panel y operar con esta cuenta.", "ok");
 }
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
