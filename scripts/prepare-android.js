@@ -10,7 +10,6 @@ fs.mkdirSync(assets, { recursive: true });
 
 for (const file of [
   "index.html",
-  "admin.html",
   "manifest.webmanifest",
   "sw.js"
 ]) {
