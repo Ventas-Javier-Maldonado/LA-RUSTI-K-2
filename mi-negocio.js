@@ -290,6 +290,12 @@ function bindEvents(){
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
 
+      const {data:operationalSession,error:sessionError}=await db.from("bd_sesiones_operativas").select("id,area_qr_id").eq("usuario_id",currentUser.id).eq("estado","abierta").gt("inicio",new Date(Date.now()-24*60*60*1000).toISOString()).maybeSingle();
+      if(sessionError)throw sessionError;
+      if(!operationalSession)throw new Error("Antes de abrir una cuenta, escanea el QR de Salón y mesas e inicia tu sesión operativa.");
+      const {data:operationalArea,error:areaError}=await db.from("bd_areas_qr").select("tipo").eq("id",operationalSession.area_qr_id).single();
+      if(areaError)throw areaError;
+      if(!["mesa","zona"].includes(operationalArea.tipo))throw new Error("Tu sesión activa no corresponde al área de mesas.");
       const label=requireText(v.table,"mesa o referencia");
       const code="M-"+label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35);
       const branchId=selectedBranch();
