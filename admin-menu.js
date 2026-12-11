@@ -154,6 +154,9 @@ function applyPermissions(){
   document.querySelectorAll('[data-view="pedidos"]').forEach(el=>el.hidden=!canOrders);
   $("newProduct").hidden=!canCatalog;
   $("categoryForm").hidden=!canCatalog;
+  $("newPromo").hidden=!canPromos;
+  $("newRecipe").hidden=!canRecipes;
+  $("pTrackInventory").disabled=!canRecipes;
   $("productForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!canCatalog);
   $("promoForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!canPromos);
   $("recipeForm").querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!canRecipes);
@@ -589,7 +592,7 @@ async function changeOrderState(id,next){
 async function changeDeliveryState(id,next){
   const delivery=state.deliveries.find(item=>item.id===id);
   if(!delivery)return;
-  await run(db.from("bd_entregas").update({estado:next,updated_at:new Date().toISOString()}).eq("id",id));
+  await rpc("bd_actualizar_estado_entrega",{p_entrega_id:id,p_estado:next});
   await loadOrders();
 }
 async function saveSettings(event){
