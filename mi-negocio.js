@@ -11,9 +11,9 @@ const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"M
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=v=>v?new Date(v).toLocaleString("es-MX"):"—";
 const todayCode=()=> "RK2-"+Date.now().toString(36).toUpperCase();
-const AREA_TYPES={salon:["mesa","zona"],inventario:["almacen"],caja:["caja"]};
+const AREA_TYPES={admin:["otro"],salon:["mesa","zona"],inventario:["almacen"],caja:["caja"]};
 const AREA_CODES={salon:"RK2-SALON",inventario:"RK2-INVENTARIO",caja:"RK2-CAJA",admin:"RK2-ADMIN"};
-const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],audit:[],operationalSession:null};
+const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],profiles:[],audit:[],operationalSession:null};
 let state=structuredClone(empty);
 let currentUser=null;
 let qrScanner=null;
@@ -95,7 +95,8 @@ async function loadData(){
     runQuery(db.from("bd_ventas").select("id,folio,sesion_caja_id,estado,subtotal,total,notas,usuario_id,fecha_venta").order("fecha_venta",{ascending:false}).limit(500)),
     runQuery(db.from("bd_pagos").select("id,venta_id,metodo,monto,referencia,recibido_por,created_at").order("created_at",{ascending:false}).limit(1000)),
     runQuery(db.from("bd_auditoria").select("id,usuario_id,accion,entidad,entidad_id,detalle,created_at").order("created_at",{ascending:false}).limit(500)),
-    runQuery(db.from("bd_sucursales").select("id,codigo,nombre,activa").eq("activa",true).order("nombre"))
+    runQuery(db.from("bd_sucursales").select("id,codigo,nombre,activa").eq("activa",true).order("nombre")),
+    runQuery(db.from("bd_perfiles").select("id,nombre,email"))
   ]);
   state.employees=results[0];
   state.categories=results[1];
@@ -116,6 +117,11 @@ async function loadData(){
   state.audit=results[12];
   state.history=results[12].map(x=>({id:x.id,date:stamp(x.created_at),type:x.entidad,action:x.accion,detail:x.entidad_id||JSON.stringify(x.detalle||{}),who:x.usuario_id||"Sistema"}));
   state.branches=results[13];
+  state.profiles=results[14];
+  const profileName=id=>state.profiles.find(p=>p.id===id)?.nombre||state.profiles.find(p=>p.id===id)?.email||id||"—";
+  state.inventoryMovements=state.inventoryMovements.map(x=>({...x,employee:profileName(x.usuario_id)}));
+  state.sales=state.sales.map(x=>({...x,employeeName:profileName(x.usuario_id)}));
+  state.history=state.history.map(x=>({...x,who:profileName(x.usuario_id)}));
   renderAll();
 }
 function employeeOptions(selected){
@@ -154,7 +160,7 @@ function renderInventory(){
   $("inventoryCount").textContent=state.inventory.length;
   $("inventoryLow").textContent=state.inventory.filter(i=>i.stock<=i.min).length;
   $("inventoryMovementCount").textContent=state.inventoryMovements.length;
-  $("inventoryMovementRows").innerHTML=state.inventoryMovements.map(m=>'<tr><td>'+safe(stamp(m.created_at))+'</td><td>'+safe(m.item)+'</td><td>'+safe(m.tipo)+'</td><td>'+Number(m.cantidad)+'</td><td>'+safe(m.usuario_id||"—")+'</td><td>'+safe(m.observaciones||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No hay movimientos registrados.</td></tr>';
+  $("inventoryMovementRows").innerHTML=state.inventoryMovements.map(m=>'<tr><td>'+safe(stamp(m.created_at))+'</td><td>'+safe(m.item)+'</td><td>'+safe(m.tipo)+'</td><td>'+Number(m.cantidad)+'</td><td>'+safe(m.employee||"—")+'</td><td>'+safe(m.observaciones||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No hay movimientos registrados.</td></tr>';
 }
 function renderCashboxes(){
   const open=state.cashSessions.filter(c=>c.estado==="abierta");
@@ -173,7 +179,7 @@ function renderCashSales(){
   $("cashSalesRows").innerHTML=rows.map(s=>{
     const payment=state.payments.filter(p=>p.venta_id===s.id).map(p=>p.metodo+" "+money(p.monto)).join(", ")||"—";
     const cash=state.cashSessions.find(c=>c.id===s.sesion_caja_id);
-    return '<tr><td>'+safe(stamp(s.fecha_venta))+'</td><td>'+safe(s.folio||s.id.slice(0,8))+'</td><td>'+safe(cash?.cashboxName||"Sin caja")+'</td><td>'+safe(s.usuario_id||"—")+'</td><td>'+safe(payment)+'</td><td>'+safe(s.notas||"—")+'</td><td>'+money(s.total)+'</td></tr>';
+    return '<tr><td>'+safe(stamp(s.fecha_venta))+'</td><td>'+safe(s.folio||s.id.slice(0,8))+'</td><td>'+safe(cash?.cashboxName||"Sin caja")+'</td><td>'+safe(s.employeeName||"—")+'</td><td>'+safe(payment)+'</td><td>'+safe(s.notas||"—")+'</td><td>'+money(s.total)+'</td></tr>';
   }).join("")||'<tr><td colspan="7">No hay ventas para los filtros seleccionados.</td></tr>';
 }
 function renderHome(){
@@ -328,6 +334,7 @@ function bindEvents(){
   $("employeeForm").addEventListener("submit",async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
     try{
+      requireArea("admin");
       const {error}=await db.from("bd_empleados").insert({nombre:requireText(v.name,"nombre"),telefono:v.phone.trim()||null,correo:v.email.trim()||null,puesto:v.role,creado_por:currentUser.id});
       if(error)throw error;
       e.currentTarget.reset();await refresh();show("employees");
@@ -337,6 +344,7 @@ function bindEvents(){
     const b=e.target.closest("[data-employee-toggle]");if(!b)return;
     const employee=state.employees.find(x=>x.id===b.dataset.employeeToggle);if(!employee)return;
     try{
+      requireArea("admin");
       const {error}=await db.from("bd_empleados").update({activo:!employee.activo,actualizado_por:currentUser.id}).eq("id",employee.id);
       if(error)throw error;
       await refresh();
