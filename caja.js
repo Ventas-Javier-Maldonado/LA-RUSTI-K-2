@@ -35,13 +35,16 @@ async function loadAssigned(){
  show("loginPanel",false);show("assignedPanel",true);
  sessionId=assignment.sesion_id||null;
  if(sessionId){
-   show("openCashArea",false);show("activeCashArea",true);show("posArea",true);
+   show("cashOccupiedMessage",false);show("openCashArea",false);show("activeCashArea",true);show("posArea",true);
    $("cashStatus").textContent="En operación";
    $("cashOpenedAt").textContent="Abierta: "+new Date(assignment.apertura_at).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"});
    $("countedCash").value=Number(assignment.efectivo_estimado||0).toFixed(2);
    await loadCatalog();
+ }else if(assignment.caja_ocupada){
+   show("cashOccupiedMessage",true);show("openCashArea",false);show("activeCashArea",false);show("posArea",false);
+   $("cashStatus").textContent="Ocupada";
  }else{
-   show("openCashArea",true);show("activeCashArea",false);show("posArea",false);
+   show("cashOccupiedMessage",false);show("openCashArea",true);show("activeCashArea",false);show("posArea",false);
    $("cashStatus").textContent="Asignada";
  }
 }
@@ -70,8 +73,7 @@ async function closeCash(){
  const button=$("closeCashButton");button.disabled=true;message("cashMessage","");
  try{
   const result=await rpc("bd_cerrar_mi_caja",{p_sesion_caja_id:sessionId,p_efectivo_contado:counted,p_observaciones:"Cierre desde punto de venta móvil"});
-  sessionId=null;cart=[];renderCart();show("posArea",false);show("activeCashArea",false);show("openCashArea",true);
-  $("cashStatus").textContent="Cerrada";
+  sessionId=null;cart=[];renderCart();await loadAssigned();
   message("cashMessage","Caja cerrada. Diferencia: "+money(result.diferencia),false);
  }catch(error){message("cashMessage",error.message||"No se pudo cerrar la caja.");}
  finally{button.disabled=false;}
