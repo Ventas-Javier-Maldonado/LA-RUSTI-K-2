@@ -303,7 +303,7 @@ function bindEvents(){
       }else if(!mesa.activa)throw new Error("Esta mesa está inactiva. Actívala antes de abrir una cuenta.");
       else if(mesa.estado!=="disponible")throw new Error("Esa mesa ya está ocupada o reservada.");
       const id=await rpc("bd_abrir_cuenta_panel",{p_mesa_id:mesa.id,p_nombre:(v.customer.trim()||label),p_total:0,p_responsable_empleado_id:v.employee||null});
-      e.currentTarget.reset();await refresh();show("tables");
+      e.currentTarget.reset();await refresh();show("tables");openAccountWorkspace(id);
     }catch(error){fail(error)}
   });
   $("tableRows").addEventListener("click",async e=>{
