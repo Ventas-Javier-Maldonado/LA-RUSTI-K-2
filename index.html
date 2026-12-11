@@ -210,10 +210,6 @@ body:before{
   transform:translateY(50%);
 }
 
-.header-spacer{
-  height:310px;
-}
-
 
 /* =========================================================
    BOTONES
@@ -1163,9 +1159,6 @@ main{
     height:250px;
   }
 
-  .header-spacer{
-    height:250px;
-  }
 }
 
 @media(max-width:620px){
@@ -1178,9 +1171,6 @@ main{
     height:220px;
   }
 
-  .header-spacer{
-    height:220px;
-  }
 
   .site-header.scrolled{
     height:82px;
@@ -1315,8 +1305,6 @@ main{
 
 </header>
 
-
-<div class="header-spacer"></div>
 
 
 <!-- =========================================================
@@ -1807,19 +1795,6 @@ main{
 
   </div>
 
-  <!-- ACCESO AL ADMINISTRADOR -->
-  <div style="text-align:center; margin-top:20px;">
-
-    <a
-      href="./admin.html"
-      class="btn btn-dark"
-      style="display:inline-block; text-decoration:none;"
-    >
-      ADMINISTRADOR
-    </a>
-
-  </div>
-
 </footer>
 
 
@@ -1976,6 +1951,8 @@ main{
         <input
           id="customerName"
           type="text"
+          maxlength="80"
+          autocomplete="name"
           placeholder="Tu nombre"
         >
 
@@ -1994,6 +1971,7 @@ main{
         <input
           id="tableNumber"
           type="text"
+          maxlength="30"
           placeholder="Ej. 8"
         >
 
@@ -2012,6 +1990,8 @@ main{
         <input
           id="address"
           type="text"
+          maxlength="200"
+          autocomplete="street-address"
           placeholder="Calle, número, colonia y referencias"
         >
 
@@ -2030,6 +2010,9 @@ main{
         <input
           id="phone"
           type="tel"
+          maxlength="20"
+          inputmode="tel"
+          autocomplete="tel"
           placeholder="10 dígitos"
         >
 
@@ -2077,6 +2060,7 @@ main{
 
         <textarea
           id="observations"
+          maxlength="500"
           placeholder="Sin cebolla, término de carne, algún detalle del pedido, referencias, etc."
         ></textarea>
 
@@ -2643,6 +2627,18 @@ let cart=[];
    UTILIDADES
    ========================================================== */
 
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+function safeImageSource(value){
+  const source=String(value??"").trim();
+  if(/^https?:\/\//i.test(source))return source;
+  if(/^(?:\.\/|\.\.\/|\/)?images\/[\w./-]+\.(?:jpe?g|png|webp|gif)$/i.test(source))return source;
+  if(/^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(source))return source;
+  return "";
+}
 function money(n){
 
   return "$" + Number(n).toLocaleString("es-MX");
@@ -2666,8 +2662,8 @@ function foodCard(item){
         `
         <img
           class="food-photo"
-          src="${item.img}"
-          alt="${item.name}"
+          src="${escapeHTML(safeImageSource(item.img))}"
+          alt="${escapeHTML(item.name)}"
           onerror="this.classList.add('is-missing')"
         >
         `
@@ -2678,11 +2674,11 @@ function foodCard(item){
       <div class="food-info">
 
         <div class="food-name">
-          ${item.name}
+          ${escapeHTML(item.name)}
         </div>
 
         <div class="food-desc">
-          ${item.desc || ""}
+          ${escapeHTML(item.desc || "")}
         </div>
 
         <div class="food-bottom">
@@ -2693,7 +2689,7 @@ function foodCard(item){
 
           <button
             class="add-btn"
-            onclick='addToCart(${JSON.stringify(item)})'
+            type="button" data-add-item="${escapeHTML(JSON.stringify(item))}"
           >
             + Agregar
           </button>
@@ -2725,7 +2721,7 @@ function simpleRow(x){
       <div>
 
         <strong>
-          ${x[0]}
+          ${escapeHTML(x[0])}
         </strong>
 
         ${
@@ -2733,7 +2729,7 @@ function simpleRow(x){
           ?
           `
           <small>
-            ${x[2]}
+            ${escapeHTML(x[2])}
           </small>
           `
           :
@@ -2751,7 +2747,7 @@ function simpleRow(x){
         <button
           class="add-btn"
           style="margin-left:5px;padding:5px 9px"
-          onclick='addToCart(${JSON.stringify(item)})'
+          type="button" data-add-item="${escapeHTML(JSON.stringify(item))}"
         >
           +
         </button>
@@ -2849,6 +2845,13 @@ window.addEventListener("storage", function (event) {
   }
 });
 
+document.addEventListener("click",function(event){
+  const button=event.target.closest("[data-add-item]");
+  if(!button)return;
+  try{addToCart(JSON.parse(button.dataset.addItem))}
+  catch(error){console.error("No se pudo agregar el artículo.",error);showToast("No se pudo agregar este artículo.")}
+});
+
 function renderFood(){
 
   burgersEl.innerHTML=
@@ -2932,11 +2935,11 @@ const sodasEl=
    ========================================================== */
 
 function addToCart(item){
-
-  const found=
-    cart.find(
-      x=>x.name===item.name
-    );
+  const name=String(item?.name??"").trim();
+  const price=Number(item?.price);
+  if(!name||!Number.isFinite(price)||price<0){showToast("Artículo no válido.");return}
+  item={name,price,desc:String(item.desc??""),img:safeImageSource(item.img)};
+  const found=cart.find(x=>x.name===item.name);
 
   if(found){
 
@@ -3051,7 +3054,7 @@ function updateCart(){
             `
             <img
               class="cart-thumb"
-              src="${x.img}"
+              src="${escapeHTML(safeImageSource(x.img))}"
               onerror="this.style.visibility='hidden'"
             >
             `
@@ -3064,7 +3067,7 @@ function updateCart(){
           <div>
 
             <h4>
-              ${x.name}
+              ${escapeHTML(x.name)}
             </h4>
 
             <p>
@@ -3318,17 +3321,12 @@ function sendWhatsApp(){
   }
 
 
-  if(
-    type!=="restaurant" &&
-    !phone
-  ){
-
-    alert(
-      "Indica un teléfono."
-    );
-
-    return;
-
+  if(type!=="restaurant"){
+    const phoneDigits=phone.replace(/\D/g,"");
+    if(phoneDigits.length<10||phoneDigits.length>15){
+      alert("Indica un teléfono válido de 10 a 15 dígitos.");
+      return;
+    }
   }
 
 
@@ -3433,7 +3431,8 @@ function sendWhatsApp(){
 
   window.open(
     `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`,
-    "_blank"
+    "_blank",
+    "noopener,noreferrer"
   );
 
 }
@@ -3697,7 +3696,7 @@ function syncPublishedMenu(){
  if(settings.showPromos===false){section.style.display="none";return}
  section.style.display="";
  const now=Date.now(),active=read(promoKey,[]).filter(p=>p.active&&(!p.start||new Date(p.start).getTime()<=now)&&(!p.end||new Date(p.end).getTime()>=now));
- if(active.length){const grid=section.querySelector(".promos-grid");if(grid)grid.innerHTML=active.map(p=>'<article class="promo-card">'+(p.image?'<img class="promo-photo" src="'+p.image+'" alt="'+safe(p.title)+'">':'')+'<div class="promo-day">'+safe(p.badge||"PROMOCIÓN")+'</div><div class="promo-text">'+safe(p.title)+'<br>'+safe(p.description)+'</div></article>').join("")}
+ if(active.length){const grid=section.querySelector(".promos-grid");if(grid)grid.innerHTML=active.map(p=>'<article class="promo-card">'+(safeImageSource(p.image)?'<img class="promo-photo" src="'+safe(safeImageSource(p.image))+'" alt="'+safe(p.title)+'" loading="lazy">':'')+'<div class="promo-day">'+safe(p.badge||"PROMOCIÓN")+'</div><div class="promo-text">'+safe(p.title)+'<br>'+safe(p.description)+'</div></article>').join("")}
 }
 syncPublishedMenu();
 window.addEventListener("storage",event=>{if(event.key===promoKey||event.key===settingsKey)syncPublishedMenu()});
