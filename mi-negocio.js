@@ -1,69 +1,475 @@
-/* LA RUSTI-K BURGER 2 · ADMINISTRACIÓN GENERAL */
+/* LA RUSTI-K BURGER 2 · ADMINISTRACIÓN GENERAL · SUPABASE */
 (function(){
 "use strict";
-const KEY="rustik2_admin_general_v1";
+
 const SUPABASE_URL="https://ofrhornuybsxqtmlmuqw.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_f6wYBCnKGo4eKRZWqNSm4Q_2T9zdG8u";
 const OWNER_ROLE_ID="3303f5d9-824d-420c-868a-28df030ab4ed";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const now=()=>new Date().toLocaleString("es-MX");
-const makeId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
-const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],sales:[]};
-let state;try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(empty)}catch{state=structuredClone(empty)}
-Object.keys(empty).forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});
-function log(type,action,detail,who="Administración"){state.history.unshift({id:makeId(),date:now(),type,action,detail,who})}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
-function msg(text,isError=true){const el=$("loginMessage");el.textContent=text||"";el.classList.toggle("error",!!text&&isError);el.classList.toggle("ok",!!text&&!isError)}
+const stamp=v=>v?new Date(v).toLocaleString("es-MX"):"—";
+const todayCode=()=> "RK2-"+Date.now().toString(36).toUpperCase();
+const AREA_TYPES={salon:["mesa","zona"],inventario:["almacen"],caja:["caja"]};
+const AREA_CODES={salon:"RK2-SALON",inventario:"RK2-INVENTARIO",caja:"RK2-CAJA",admin:"RK2-ADMIN"};
+const empty={employees:[],history:[],tables:[],inventory:[],inventoryMovements:[],cashboxes:[],cashSessions:[],sales:[],payments:[],mesas:[],categories:[],warehouses:[],branches:[],audit:[],operationalSession:null};
+let state=structuredClone(empty);
+let currentUser=null;
+let qrScanner=null;
+let busy=false;
+
+function msg(text,isError=true){
+  const el=$("loginMessage");
+  el.textContent=text||"";
+  el.classList.toggle("error",!!text&&isError);
+  el.classList.toggle("ok",!!text&&!isError);
+}
+function sessionMsg(text,isError=true){
+  const el=$("sessionMessage");
+  el.textContent=text||"";
+  el.classList.toggle("error",!!text&&isError);
+  el.classList.toggle("ok",!!text&&!isError);
+}
+function notify(text){window.alert(text)}
+function fail(error){
+  const message=error?.message||String(error||"Ocurrió un error inesperado.");
+  console.error("[LA RUSTI-K Supabase]",error);
+  notify(message);
+}
+async function runQuery(query){
+  const {data,error}=await query;
+  if(error) throw error;
+  return data||[];
+}
+async function rpc(name,args){
+  const {data,error}=await db.rpc(name,args);
+  if(error) throw error;
+  return data;
+}
+function activeArea(){
+  return state.operationalSession?.area?.tipo||"";
+}
+function requireArea(area){
+  const allowed=AREA_TYPES[area]||[];
+  const active=state.operationalSession?.area?.tipo;
+  if(!state.operationalSession||!allowed.includes(active)){
+    throw new Error("Primero escanea el QR correcto e inicia la sesión del área: "+AREA_CODES[area]+".");
+  }
+}
+function areaLabel(area){
+  return ({caja:"Caja principal",almacen:"Almacén principal",mesa:"Salón y mesas",zona:"Salón y mesas",otro:"Administración general"})[area]||"Área operativa";
+}
+function renderSession(){
+  const active=state.operationalSession;
+  $("sessionIndicator").classList.toggle("active",!!active);
+  $("sessionTitle").textContent=active?"Sesión activa · "+(active.area?.nombre||"Área operativa"):"Sin sesión QR activa";
+  $("sessionDescription").textContent=active?"Iniciada "+stamp(active.inicio)+" · Cierra la sesión al terminar.":"Escanea el QR del área donde vas a trabajar.";
+  $("sessionQrCode").disabled=!!active;
+  $("startQrSessionButton").hidden=!!active;
+  $("scanQrButton").hidden=!!active;
+  $("closeQrSessionButton").hidden=!active;
+  $("sessionQrCode").value=active?(active.area?.codigo||""):"";
+}
+async function loadOperationalSession(){
+  const rows=await runQuery(db.from("bd_sesiones_operativas")
+    .select("id,area_qr_id,inicio,estado,bd_areas_qr!bd_sesiones_operativas_area_qr_id_fkey(id,codigo,nombre,tipo)")
+    .eq("usuario_id",currentUser.id).eq("estado","abierta")
+    .order("inicio",{ascending:false}).limit(1));
+  const row=rows[0];
+  state.operationalSession=row?{id:row.id,inicio:row.inicio,area:row.bd_areas_qr}:null;
+  renderSession();
+}
+async function loadData(){
+  const results=await Promise.all([
+    runQuery(db.from("bd_empleados").select("id,nombre,telefono,correo,puesto,activo,created_at").order("nombre")),
+    runQuery(db.from("bd_categorias").select("id,nombre,activa").eq("activa",true).order("nombre")),
+    runQuery(db.from("bd_articulos").select("id,nombre,unidad,precio,categoria_id,disponible,controla_inventario").order("nombre")),
+    runQuery(db.from("bd_existencias").select("articulo_id,almacen_id,cantidad,minimo,updated_at")),
+    runQuery(db.from("bd_almacenes").select("id,codigo,nombre,activo").eq("activo",true).order("nombre")),
+    runQuery(db.from("bd_movimientos_inventario").select("id,articulo_id,tipo,cantidad,almacen_origen_id,almacen_destino_id,observaciones,usuario_id,created_at").order("created_at",{ascending:false}).limit(250)),
+    runQuery(db.from("bd_cajas").select("id,codigo,nombre,activa").order("nombre")),
+    runQuery(db.from("bd_caja_sesiones").select("id,caja_id,usuario_apertura,usuario_cierre,responsable_empleado_id,apertura_at,cierre_at,fondo_inicial,efectivo_esperado,efectivo_contado,diferencia,estado,observaciones").order("apertura_at",{ascending:false}).limit(250)),
+    runQuery(db.from("bd_mesas").select("id,codigo,nombre,estado,activa").eq("activa",true).order("codigo")),
+    runQuery(db.from("bd_cuentas").select("id,mesa_id,nombre,estado,subtotal,total,responsable_empleado_id,abierta_por,cerrada_por,abierta_at,cerrada_at").order("abierta_at",{ascending:false}).limit(250)),
+    runQuery(db.from("bd_ventas").select("id,folio,sesion_caja_id,estado,subtotal,total,notas,usuario_id,fecha_venta").order("fecha_venta",{ascending:false}).limit(500)),
+    runQuery(db.from("bd_pagos").select("id,venta_id,metodo,monto,referencia,recibido_por,created_at").order("created_at",{ascending:false}).limit(1000)),
+    runQuery(db.from("bd_auditoria").select("id,usuario_id,accion,entidad,entidad_id,detalle,created_at").order("created_at",{ascending:false}).limit(500)),
+    runQuery(db.from("bd_sucursales").select("id,codigo,nombre,activa").eq("activa",true).order("nombre"))
+  ]);
+  state.employees=results[0];
+  state.categories=results[1];
+  state.inventory=results[2].map(item=>{
+    const stocks=results[3].filter(x=>x.articulo_id===item.id);
+    const stock=stocks.reduce((sum,x)=>sum+Number(x.cantidad||0),0);
+    const min=stocks.reduce((sum,x)=>sum+Number(x.minimo||0),0);
+    return {...item,stock,min,stockRows:stocks};
+  }).filter(x=>x.controla_inventario);
+  state.warehouses=results[4];
+  state.inventoryMovements=results[5].map(x=>({...x,item:results[2].find(a=>a.id===x.articulo_id)?.nombre||"Artículo"}));
+  state.cashboxes=results[6];
+  state.cashSessions=results[7].map(x=>({...x,cashboxName:results[6].find(c=>c.id===x.caja_id)?.nombre||"Caja",employeeName:results[0].find(e=>e.id===x.responsable_empleado_id)?.nombre||"Sin asignar"}));
+  state.mesas=results[8];
+  state.tables=results[9].map(x=>({...x,table:results[8].find(m=>m.id===x.mesa_id)?.nombre||x.nombre||"Cuenta",customer:x.nombre||"—",employeeName:results[0].find(e=>e.id===x.responsable_empleado_id)?.nombre||"Sin asignar",opened:x.abierta_at}));
+  state.sales=results[10].map(x=>({...x,date:x.fecha_venta,cashboxName:state.cashSessions.find(s=>s.id===x.sesion_caja_id)?.cashboxName||"Sin caja",employeeName:"Usuario"}));
+  state.payments=results[11];
+  state.audit=results[12];
+  state.history=results[12].map(x=>({id:x.id,date:stamp(x.created_at),type:x.entidad,action:x.accion,detail:x.entidad_id||JSON.stringify(x.detalle||{}),who:x.usuario_id||"Sistema"}));
+  state.branches=results[13];
+  renderAll();
+}
+function employeeOptions(selected){
+  const rows=state.employees.filter(e=>e.activo);
+  return '<option value="">Seleccionar responsable</option>'+rows.map(e=>'<option value="'+safe(e.id)+'" '+(e.id===selected?"selected":"")+'>'+safe(e.nombre)+" · "+safe(e.puesto)+'</option>').join("");
+}
+function renderEmployees(){
+  const q=$("employeeSearch").value.toLowerCase();
+  const rows=state.employees.filter(e=>[e.nombre,e.correo,e.telefono,e.puesto].join(" ").toLowerCase().includes(q));
+  $("employeeRows").innerHTML=rows.map(e=>'<tr><td>'+safe(e.nombre)+'</td><td>'+safe(e.telefono||"—")+'</td><td>'+safe(e.correo||"—")+'</td><td>'+safe(e.puesto)+'</td><td><span class="data-status '+(e.activo?"done":"cancelled")+'">'+(e.activo?"Activo":"Inactivo")+'</span></td><td><button class="small-action" data-employee-toggle="'+safe(e.id)+'">'+(e.activo?"Desactivar":"Activar")+'</button></td></tr>').join("")||'<tr><td colspan="6">No hay empleados registrados.</td></tr>';
+  $("employeeCount").textContent=state.employees.length;
+  $("employeeActive").textContent=state.employees.filter(e=>e.activo).length;
+  $("tableEmployee").innerHTML=employeeOptions();
+  $("inventoryEmployee").innerHTML=employeeOptions();
+  $("cashboxEmployee").innerHTML=employeeOptions();
+}
+function renderHistory(){
+  const q=$("historySearch").value.toLowerCase(),f=$("historyFilter").value;
+  const rows=state.history.filter(h=>(!f||h.type===f)&&[h.date,h.type,h.action,h.detail,h.who].join(" ").toLowerCase().includes(q));
+  $("historyRows").innerHTML=rows.map(h=>'<tr><td>'+safe(h.date)+'</td><td>'+safe(h.type)+'</td><td>'+safe(h.action)+'</td><td>'+safe(h.who)+'</td><td>'+safe(h.detail)+'</td></tr>').join("")||'<tr><td colspan="5">No hay movimientos registrados.</td></tr>';
+}
+function renderTables(){
+  const q=$("tableSearch").value.toLowerCase();
+  const open=state.tables.filter(t=>t.estado==="abierta");
+  $("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer+" "+t.employeeName).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer)+'</td><td>'+safe(t.employeeName)+'</td><td>'+safe(stamp(t.opened))+'</td><td>'+money(t.total)+'</td><td><span class="data-status">Abierta</span></td><td><button class="small-action" data-table-add="'+safe(t.id)+'">+ Importe</button> <button class="small-action" data-table-close="'+safe(t.id)+'">Cobrar / cerrar</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';
+  $("tableOpenCount").textContent=open.length;
+  $("tableOpenTotal").textContent=money(open.reduce((sum,t)=>sum+Number(t.total||0),0));
+}
+function renderInventory(){
+  const q=$("inventorySearch").value.toLowerCase();
+  $("inventoryRows").innerHTML=state.inventory.filter(i=>(i.nombre+" "+(state.categories.find(c=>c.id===i.categoria_id)?.nombre||"")).toLowerCase().includes(q)).map(i=>{
+    const category=state.categories.find(c=>c.id===i.categoria_id)?.nombre||"—";
+    return '<tr><td>'+safe(i.nombre)+'</td><td>'+safe(category)+'</td><td>'+Number(i.stock)+' '+safe(i.unidad)+'</td><td>'+Number(i.min)+' '+safe(i.unidad)+'</td><td><span class="data-status '+(i.stock<=i.min?"low":"done")+'">'+(i.stock<=i.min?"Bajo mínimo":"Disponible")+'</span></td><td><button class="small-action" data-inventory-edit-min="'+safe(i.id)+'">Cambiar mínimo</button></td></tr>';
+  }).join("")||'<tr><td colspan="6">No hay artículos registrados.</td></tr>';
+  $("inventoryItem").innerHTML=state.inventory.map(i=>'<option value="'+safe(i.id)+'">'+safe(i.nombre)+'</option>').join("");
+  $("inventoryCount").textContent=state.inventory.length;
+  $("inventoryLow").textContent=state.inventory.filter(i=>i.stock<=i.min).length;
+  $("inventoryMovementCount").textContent=state.inventoryMovements.length;
+  $("inventoryMovementRows").innerHTML=state.inventoryMovements.map(m=>'<tr><td>'+safe(stamp(m.created_at))+'</td><td>'+safe(m.item)+'</td><td>'+safe(m.tipo)+'</td><td>'+Number(m.cantidad)+'</td><td>'+safe(m.usuario_id||"—")+'</td><td>'+safe(m.observaciones||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No hay movimientos registrados.</td></tr>';
+}
+function renderCashboxes(){
+  const open=state.cashSessions.filter(c=>c.estado==="abierta");
+  $("cashboxCount").textContent=state.cashboxes.length;
+  $("cashboxOpenCount").textContent=open.length;
+  $("cashboxOpeningTotal").textContent=money(open.reduce((sum,c)=>sum+Number(c.fondo_inicial||0),0));
+  $("cashboxRows").innerHTML=state.cashSessions.map(c=>'<tr><td>'+safe(c.cashboxName)+'</td><td>'+safe(c.employeeName)+'</td><td>'+safe(stamp(c.apertura_at))+'</td><td>'+money(c.fondo_inicial)+'</td><td><span class="data-status '+(c.estado==="abierta"?"done":"cancelled")+'">'+safe(c.estado)+'</span></td><td>'+(c.estado==="abierta"?'<button class="small-action" data-cash-close="'+safe(c.id)+'">Cerrar sesión</button>':safe(stamp(c.cierre_at)))+'</td></tr>').join("")||'<tr><td colspan="6">No hay sesiones de caja registradas.</td></tr>';
+  $("saleCashbox").innerHTML=open.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.cashboxName)+" · "+safe(c.employeeName)+'</option>').join("");
+  $("salesCashboxFilter").innerHTML='<option value="">Todas las cajas</option>'+state.cashboxes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.nombre)+'</option>').join("");
+}
+function renderCashSales(){
+  const box=$("salesCashboxFilter").value,method=$("salesMethodFilter").value;
+  const rows=state.sales.filter(s=>(!box||state.cashSessions.find(c=>c.id===s.sesion_caja_id)?.caja_id===box)&&(!method||state.payments.some(p=>p.venta_id===s.id&&p.metodo===method)));
+  $("cashSalesTotal").textContent=money(rows.reduce((sum,s)=>sum+Number(s.total||0),0));
+  $("cashSalesCount").textContent=rows.length;
+  $("cashSalesRows").innerHTML=rows.map(s=>{
+    const payment=state.payments.filter(p=>p.venta_id===s.id).map(p=>p.metodo+" "+money(p.monto)).join(", ")||"—";
+    const cash=state.cashSessions.find(c=>c.id===s.sesion_caja_id);
+    return '<tr><td>'+safe(stamp(s.fecha_venta))+'</td><td>'+safe(s.folio||s.id.slice(0,8))+'</td><td>'+safe(cash?.cashboxName||"Sin caja")+'</td><td>'+safe(s.usuario_id||"—")+'</td><td>'+safe(payment)+'</td><td>'+safe(s.notas||"—")+'</td><td>'+money(s.total)+'</td></tr>';
+  }).join("")||'<tr><td colspan="7">No hay ventas para los filtros seleccionados.</td></tr>';
+}
+function renderHome(){
+  $("homeEmployees").textContent=state.employees.filter(e=>e.activo).length;
+  $("homeAccounts").textContent=state.tables.filter(t=>t.estado==="abierta").length;
+  $("homeCashboxes").textContent=state.cashSessions.filter(c=>c.estado==="abierta").length;
+  $("homeInventory").textContent=state.inventory.length;
+}
+function renderAll(){
+  renderEmployees();renderHistory();renderTables();renderInventory();renderCashboxes();renderCashSales();renderHome();renderSession();
+}
+function show(view){
+  const names={home:["Administración general","homeView"],employees:["Empleados","employeesView"],history:["Historial general","historyView"],tables:["Mesas y cuentas abiertas","tablesView"],inventory:["Inventario","inventoryView"],cashboxes:["Cajas y responsables","cashboxesView"],cashsales:["Ventas por caja","cashsalesView"]};
+  const selected=names[view]||names.home;
+  document.querySelectorAll(".view").forEach(el=>el.hidden=true);
+  $(selected[1]).hidden=false;
+  $("pageTitle").textContent=selected[0];
+  document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
 async function openAuthenticatedPanel(user){
-  const {data:role,error}=await supabaseClient.from("bd_usuario_roles").select("id").eq("usuario_id",user.id).eq("rol_id",OWNER_ROLE_ID).eq("activo",true).maybeSingle();
+  const {data:role,error}=await db.from("bd_usuario_roles").select("id").eq("usuario_id",user.id).eq("rol_id",OWNER_ROLE_ID).eq("activo",true).maybeSingle();
   if(error) throw error;
   if(!role) throw new Error("Tu cuenta inició sesión, pero no tiene asignado el rol Propietario activo.");
-  $("loginScreen").hidden=true;$("workspace").hidden=false;
-  $("userEmail").textContent=user.email||"Cuenta autorizada";$("userRole").textContent="Propietario";
-  renderAll();show("home");
+  currentUser=user;
+  $("loginScreen").hidden=true;
+  $("workspace").hidden=false;
+  $("userEmail").textContent=user.email||"Cuenta autorizada";
+  $("userRole").textContent="Propietario";
+  try{
+    await loadOperationalSession();
+    await loadData();
+    show("home");
+    sessionMsg("Conectado a Supabase. Las operaciones se guardan en la base de datos.",false);
+  }catch(error){
+    console.error(error);
+    sessionMsg("La sesión está autenticada, pero no se pudieron cargar todos los datos: "+(error.message||"Error de conexión"));
+    throw error;
+  }
 }
 async function restoreSession(){
-  const {data,error}=await supabaseClient.auth.getSession();
+  const {data,error}=await db.auth.getSession();
   if(error){msg("No se pudo comprobar la sesión. Intenta de nuevo.");return}
-  if(data.session){try{await openAuthenticatedPanel(data.session.user)}catch(err){await supabaseClient.auth.signOut();msg(err.message||"No tienes acceso autorizado.")}}
+  if(data.session){
+    try{await openAuthenticatedPanel(data.session.user)}
+    catch(err){await db.auth.signOut();$("workspace").hidden=true;$("loginScreen").hidden=false;msg(err.message||"No tienes acceso autorizado.")}
+  }
 }
-function show(view){const names={home:["Administración general","homeView"],employees:["Empleados","employeesView"],history:["Historial general","historyView"],tables:["Mesas y cuentas abiertas","tablesView"],inventory:["Inventario","inventoryView"],cashboxes:["Cajas y responsables","cashboxesView"],cashsales:["Ventas por caja","cashsalesView"]};const v=names[view]||names.home;document.querySelectorAll(".view").forEach(el=>el.hidden=true);$(v[1]).hidden=false;$("pageTitle").textContent=v[0];document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));window.scrollTo({top:0,behavior:"smooth"})}
-function employeeOptions(id){const opts=state.employees.filter(e=>e.active).map(e=>'<option value="'+safe(e.id)+'" '+(e.id===id?"selected":"")+'>'+safe(e.name)+" · "+safe(e.role)+"</option>").join("");return '<option value="">Seleccionar responsable</option>'+opts}
-function renderEmployees(){const q=$("employeeSearch").value.toLowerCase();const rows=state.employees.filter(e=>[e.name,e.email,e.phone,e.role].join(" ").toLowerCase().includes(q));$("employeeRows").innerHTML=rows.map(e=>'<tr><td>'+safe(e.name)+'</td><td>'+safe(e.phone||"—")+'</td><td>'+safe(e.email||"—")+'</td><td>'+safe(e.role)+'</td><td><span class="data-status '+(e.active?"done":"cancelled")+'">'+(e.active?"Activo":"Inactivo")+'</span></td><td><button class="small-action" data-employee-toggle="'+safe(e.id)+'">'+(e.active?"Desactivar":"Activar")+'</button> <button class="small-action" data-employee-delete="'+safe(e.id)+'">Eliminar</button></td></tr>').join("")||'<tr><td colspan="6">No hay empleados registrados.</td></tr>';$("employeeCount").textContent=state.employees.length;$("employeeActive").textContent=state.employees.filter(e=>e.active).length;["tableEmployee","inventoryEmployee","cashboxEmployee"].forEach(id=>$(id).innerHTML=employeeOptions())}
-function renderHistory(){const q=$("historySearch").value.toLowerCase(),f=$("historyFilter").value;const rows=state.history.filter(h=>(!f||h.type===f)&&[h.date,h.type,h.action,h.detail,h.who].join(" ").toLowerCase().includes(q));$("historyRows").innerHTML=rows.map(h=>'<tr><td>'+safe(h.date)+'</td><td>'+safe(h.type)+'</td><td>'+safe(h.action)+'</td><td>'+safe(h.who)+'</td><td>'+safe(h.detail)+'</td></tr>').join("")||'<tr><td colspan="5">No hay movimientos registrados.</td></tr>'}
-function renderTables(){const q=$("tableSearch").value.toLowerCase(),open=state.tables.filter(t=>t.status==="Abierta");$("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer||"—")+'</td><td>'+safe(t.employeeName||"Sin asignar")+'</td><td>'+safe(t.opened)+'</td><td>'+money(t.total)+'</td><td><span class="data-status">'+safe(t.status)+'</span></td><td><button class="small-action" data-table-add="'+safe(t.id)+'">+ Importe</button> <button class="small-action" data-table-close="'+safe(t.id)+'">Cerrar</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';$("tableOpenCount").textContent=open.length;$("tableOpenTotal").textContent=money(open.reduce((s,t)=>s+Number(t.total),0))}
-function renderInventory(){const q=$("inventorySearch").value.toLowerCase();$("inventoryRows").innerHTML=state.inventory.filter(i=>(i.name+" "+i.category).toLowerCase().includes(q)).map(i=>'<tr><td>'+safe(i.name)+'</td><td>'+safe(i.category||"—")+'</td><td>'+Number(i.stock)+' '+safe(i.unit)+'</td><td>'+Number(i.min)+' '+safe(i.unit)+'</td><td><span class="data-status '+(i.stock<=i.min?"low":"done")+'">'+(i.stock<=i.min?"Bajo mínimo":"Disponible")+'</span></td><td><button class="small-action" data-inventory-delete="'+safe(i.id)+'">Eliminar</button></td></tr>').join("")||'<tr><td colspan="6">No hay artículos registrados.</td></tr>';$("inventoryItem").innerHTML=state.inventory.map(i=>'<option value="'+safe(i.id)+'">'+safe(i.name)+'</option>').join("");$("inventoryCount").textContent=state.inventory.length;$("inventoryLow").textContent=state.inventory.filter(i=>i.stock<=i.min).length;$("inventoryMovementCount").textContent=state.inventoryMovements.length;$("inventoryMovementRows").innerHTML=state.inventoryMovements.slice(0,60).map(m=>'<tr><td>'+safe(m.date)+'</td><td>'+safe(m.item)+'</td><td>'+safe(m.type)+'</td><td>'+Number(m.quantity)+'</td><td>'+safe(m.employee||"—")+'</td><td>'+safe(m.notes||"—")+'</td></tr>').join("")||'<tr><td colspan="6">No hay movimientos registrados.</td></tr>'}
-function renderCashboxes(){const open=state.cashboxes.filter(c=>c.status==="Abierta");$("cashboxCount").textContent=state.cashboxes.length;$("cashboxOpenCount").textContent=open.length;$("cashboxOpeningTotal").textContent=money(open.reduce((s,c)=>s+Number(c.opening),0));$("cashboxRows").innerHTML=state.cashboxes.map(c=>'<tr><td>'+safe(c.name)+'</td><td>'+safe(c.employeeName)+'</td><td>'+safe(c.opened)+'</td><td>'+money(c.opening)+'</td><td><span class="data-status '+(c.status==="Abierta"?"done":"cancelled")+'">'+safe(c.status)+'</span></td><td>'+(c.closed|| (c.status==="Abierta"?'<button class="small-action" data-cash-close="'+safe(c.id)+'">Cerrar sesión</button>':"—"))+'</td></tr>').join("")||'<tr><td colspan="6">No hay cajas registradas.</td></tr>';$("saleCashbox").innerHTML=open.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+" · "+safe(c.employeeName)+'</option>').join("");$("salesCashboxFilter").innerHTML='<option value="">Todas las cajas</option>'+state.cashboxes.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join("")}
-function renderCashSales(){const box=$("salesCashboxFilter").value,method=$("salesMethodFilter").value;const rows=state.sales.filter(s=>(!box||s.cashboxId===box)&&(!method||s.method===method));$("cashSalesTotal").textContent=money(rows.reduce((sum,s)=>sum+Number(s.total),0));$("cashSalesCount").textContent=rows.length;$("cashSalesRows").innerHTML=rows.map(s=>'<tr><td>'+safe(s.date)+'</td><td>'+safe(s.folio)+'</td><td>'+safe(s.cashboxName)+'</td><td>'+safe(s.employeeName)+'</td><td>'+safe(s.method)+'</td><td>'+safe(s.detail||"—")+'</td><td>'+money(s.total)+'</td></tr>').join("")||'<tr><td colspan="7">No hay ventas para los filtros seleccionados.</td></tr>'}
-function renderHome(){$("homeEmployees").textContent=state.employees.filter(e=>e.active).length;$("homeAccounts").textContent=state.tables.filter(t=>t.status==="Abierta").length;$("homeCashboxes").textContent=state.cashboxes.filter(c=>c.status==="Abierta").length;$("homeInventory").textContent=state.inventory.length}
-function renderAll(){renderEmployees();renderHistory();renderTables();renderInventory();renderCashboxes();renderCashSales();renderHome()}
-$("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const button=$("loginButton");button.disabled=true;button.textContent="VERIFICANDO...";msg("");
-  const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
-  try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error) throw error;await openAuthenticatedPanel(data.user);msg("Sesión iniciada correctamente.",false)}
-  catch(err){await supabaseClient.auth.signOut();msg(err.message==="Invalid login credentials"?"Correo o contraseña incorrectos.":(err.message||"No fue posible iniciar sesión."))}
-  finally{button.disabled=false;button.textContent="ENTRAR AL PANEL"}
-});
-$("logoutButton").addEventListener("click",async()=>{await supabaseClient.auth.signOut();$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("")});
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
-$("employeeSearch").addEventListener("input",renderEmployees);
-$("employeeForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(v.email&&state.employees.some(x=>x.email.toLowerCase()===v.email.toLowerCase()))return alert("Ese correo ya está registrado.");state.employees.push({id:makeId(),name:v.name.trim(),phone:v.phone.trim(),email:v.email.trim(),role:v.role,active:true});log("Empleado","Alta de empleado",v.name.trim());e.currentTarget.reset();save()});
-$("employeeRows").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=state.employees.find(x=>x.id===(b.dataset.employeeToggle||b.dataset.employeeDelete));if(!p)return;if(b.dataset.employeeToggle){p.active=!p.active;log("Empleado",p.active?"Activación":"Desactivación",p.name)}else if(confirm("¿Eliminar del directorio a "+p.name+"?")){state.employees=state.employees.filter(x=>x.id!==p.id);log("Empleado","Eliminación",p.name)}save()});
-$("historySearch").addEventListener("input",renderHistory);$("historyFilter").addEventListener("change",renderHistory);
-$("tableSearch").addEventListener("input",renderTables);
-$("tableForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const emp=state.employees.find(x=>x.id===v.employee);state.tables.unshift({id:makeId(),table:v.table.trim(),customer:v.customer.trim(),employeeId:v.employee,employeeName:emp?.name||"Sin asignar",opened:now(),total:Number(v.total),status:"Abierta"});log("Mesa","Apertura de cuenta",v.table+" · "+money(v.total),emp?.name||"Administración");e.currentTarget.reset();save()});
-$("tableRows").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const t=state.tables.find(x=>x.id===(b.dataset.tableAdd||b.dataset.tableClose));if(!t)return;if(b.dataset.tableAdd){const amount=Number(prompt("Importe que deseas agregar a la cuenta:", "0"));if(!Number.isFinite(amount)||amount<=0)return;t.total+=amount;log("Mesa","Aumento de cuenta",t.table+" · "+money(amount),t.employeeName)}else if(confirm("¿Cerrar la cuenta de "+t.table+" por "+money(t.total)+"?")){t.status="Cerrada";t.closed=now();log("Mesa","Cierre de cuenta",t.table+" · "+money(t.total),t.employeeName)}save()});
-$("inventorySearch").addEventListener("input",renderInventory);
-$("inventoryItemForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(state.inventory.some(i=>i.name.toLowerCase()===v.name.trim().toLowerCase()))return alert("Ese artículo ya existe.");state.inventory.push({id:makeId(),name:v.name.trim(),category:v.category.trim(),unit:v.unit.trim(),stock:Number(v.stock),min:Number(v.min)});log("Inventario","Alta de artículo",v.name);e.currentTarget.reset();save()});
-$("inventoryRows").addEventListener("click",e=>{const b=e.target.closest("[data-inventory-delete]");if(!b)return;const item=state.inventory.find(i=>i.id===b.dataset.inventoryDelete);if(item&&confirm("¿Eliminar "+item.name+" del inventario?")){state.inventory=state.inventory.filter(i=>i.id!==item.id);log("Inventario","Eliminación de artículo",item.name);save()}});
-$("inventoryMovementForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const item=state.inventory.find(i=>i.id===v.item),employee=state.employees.find(x=>x.id===v.employee),qty=Number(v.quantity);if(!item||!Number.isFinite(qty)||qty<=0)return;if(v.type==="Salida"&&qty>item.stock)return alert("La cantidad supera la existencia disponible.");item.stock+=v.type==="Entrada"?qty:-qty;state.inventoryMovements.unshift({id:makeId(),date:now(),item:item.name,type:v.type,quantity:qty,employee:employee?.name||"Sin asignar",notes:v.notes});log("Inventario",v.type,item.name+" · "+qty+" "+item.unit,employee?.name||"Administración");e.currentTarget.reset();save()});
-$("cashboxForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const emp=state.employees.find(x=>x.id===v.employee);if(!emp)return alert("Primero selecciona un responsable activo.");if(state.cashboxes.some(c=>c.name.toLowerCase()===v.name.trim().toLowerCase()&&c.status==="Abierta"))return alert("Esa caja ya tiene una sesión abierta.");state.cashboxes.unshift({id:makeId(),name:v.name.trim(),employeeId:emp.id,employeeName:emp.name,opened:now(),opening:Number(v.opening),status:"Abierta"});log("Caja","Apertura de caja",v.name+" · Fondo "+money(v.opening),emp.name);e.currentTarget.reset();save()});
-$("cashboxRows").addEventListener("click",e=>{const b=e.target.closest("[data-cash-close]");if(!b)return;const c=state.cashboxes.find(x=>x.id===b.dataset.cashClose);if(c&&confirm("¿Cerrar la sesión de "+c.name+"?")){c.status="Cerrada";c.closed=now();log("Caja","Cierre de caja",c.name,c.employeeName);save()}});
-$("cashSaleForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const c=state.cashboxes.find(x=>x.id===v.cashbox&&x.status==="Abierta");if(!c)return alert("Selecciona una caja abierta.");const total=Number(v.total);if(!Number.isFinite(total)||total<=0)return;state.sales.unshift({id:makeId(),date:now(),folio:v.folio.trim(),cashboxId:c.id,cashboxName:c.name,employeeName:c.employeeName,method:v.method,total,detail:v.detail.trim()});log("Caja","Registro de venta",v.folio+" · "+money(total),c.employeeName);e.currentTarget.reset();save()});
-$("salesCashboxFilter").addEventListener("change",renderCashSales);$("salesMethodFilter").addEventListener("change",renderCashSales);
-renderAll();$("workspace").hidden=true;$("loginScreen").hidden=false;restoreSession();
+async function refresh(){
+  await loadOperationalSession();
+  await loadData();
+}
+async function startQrSession(code){
+  if(!code) throw new Error("Escribe o escanea el código QR.");
+  const data=await rpc("bd_iniciar_sesion_qr",{p_codigo_qr:code.trim(),p_dispositivo_id:null});
+  state.operationalSession={id:data.sesion_id,inicio:data.inicio,area:{codigo:code.trim(),nombre:data.area,tipo:data.tipo}};
+  renderSession();
+  sessionMsg("Sesión iniciada en "+data.area+".",false);
+  await refresh();
+}
+async function stopQrScanner(){
+  if(qrScanner){
+    try{await qrScanner.stop();await qrScanner.clear()}catch(error){console.warn(error)}
+    qrScanner=null;
+  }
+  $("qrReader").hidden=true;
+}
+async function beginQrScanner(){
+  if(!window.Html5Qrcode) throw new Error("No se cargó el lector QR. Recarga la página e intenta de nuevo.");
+  $("qrReader").hidden=false;
+  if(!qrScanner) qrScanner=new Html5Qrcode("qrReader");
+  try{
+    await qrScanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},async decoded=>{
+      $("sessionQrCode").value=decoded;
+      await stopQrScanner();
+      try{await startQrSession(decoded)}catch(error){sessionMsg(error.message)}
+    },()=>{});
+  }catch(error){
+    await stopQrScanner();
+    throw new Error("No se pudo abrir la cámara. Revisa el permiso del navegador o escribe el código QR manualmente.");
+  }
+}
+async function closeQrSession(){
+  if(!state.operationalSession)return;
+  await rpc("bd_cerrar_sesion_operativa",{p_sesion_id:state.operationalSession.id,p_observaciones:"Cierre desde Administración general"});
+  state.operationalSession=null;
+  renderSession();
+  sessionMsg("Sesión QR cerrada.",false);
+  await refresh();
+}
+function requireText(value,label){
+  const v=String(value||"").trim();
+  if(!v) throw new Error("El campo "+label+" es obligatorio.");
+  return v;
+}
+function selectedWarehouse(){
+  const warehouse=state.warehouses.find(w=>w.codigo==="ALM-PRINCIPAL"&&w.activo);
+  if(!warehouse) throw new Error("No existe el almacén principal. Revisa la configuración inicial.");
+  return warehouse.id;
+}
+function selectedBranch(){
+  const branch=state.branches.find(b=>b.codigo==="PRINCIPAL"&&b.activa);
+  if(!branch) throw new Error("No existe la sucursal principal.");
+  return branch.id;
+}
+function selectedOpenCashSession(id){
+  const session=state.cashSessions.find(c=>c.id===id&&c.estado==="abierta");
+  if(!session) throw new Error("Selecciona una sesión de caja abierta.");
+  return session;
+}
+function bindEvents(){
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const button=$("loginButton");button.disabled=true;button.textContent="VERIFICANDO...";msg("");
+    try{
+      const {data,error}=await db.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});
+      if(error) throw error;
+      await openAuthenticatedPanel(data.user);
+      msg("Sesión iniciada correctamente.",false);
+    }catch(error){
+      await db.auth.signOut();
+      msg(error.message==="Invalid login credentials"?"Correo o contraseña incorrectos.":(error.message||"No fue posible iniciar sesión."));
+    }finally{button.disabled=false;button.textContent="ENTRAR AL PANEL"}
+  });
+  $("logoutButton").addEventListener("click",async()=>{
+    try{await stopQrScanner();await db.auth.signOut();currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("")}
+    catch(error){fail(error)}
+  });
+  $("startQrSessionButton").addEventListener("click",async()=>{
+    try{await startQrSession($("sessionQrCode").value)}catch(error){sessionMsg(error.message)}
+  });
+  $("scanQrButton").addEventListener("click",async()=>{
+    try{await beginQrScanner()}catch(error){sessionMsg(error.message)}
+  });
+  $("closeQrSessionButton").addEventListener("click",async()=>{
+    if(!confirm("¿Cerrar tu sesión QR? Las operaciones nuevas quedarán bloqueadas hasta escanear otro código."))return;
+    try{await stopQrScanner();await closeQrSession()}catch(error){sessionMsg(error.message)}
+  });
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+  $("employeeSearch").addEventListener("input",renderEmployees);
+  $("employeeForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      const {error}=await db.from("bd_empleados").insert({nombre:requireText(v.name,"nombre"),telefono:v.phone.trim()||null,correo:v.email.trim()||null,puesto:v.role,creado_por:currentUser.id});
+      if(error)throw error;
+      e.currentTarget.reset();await refresh();show("employees");
+    }catch(error){fail(error)}
+  });
+  $("employeeRows").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-employee-toggle]");if(!b)return;
+    const employee=state.employees.find(x=>x.id===b.dataset.employeeToggle);if(!employee)return;
+    try{
+      const {error}=await db.from("bd_empleados").update({activo:!employee.activo,actualizado_por:currentUser.id}).eq("id",employee.id);
+      if(error)throw error;
+      await refresh();
+    }catch(error){fail(error)}
+  });
+  $("historySearch").addEventListener("input",renderHistory);
+  $("historyFilter").addEventListener("change",renderHistory);
+  $("tableSearch").addEventListener("input",renderTables);
+  $("tableForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      requireArea("salon");
+      const label=requireText(v.table,"mesa o referencia");
+      const code="M-"+label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35);
+      const branchId=selectedBranch();
+      let mesa=state.mesas.find(m=>m.codigo===code);
+      if(!mesa){
+        const {data,error}=await db.from("bd_mesas").insert({sucursal_id:branchId,codigo:code,nombre:label,estado:"disponible",activa:true}).select("id,codigo,nombre,estado,activa").single();
+        if(error)throw error;
+        mesa=data;
+      }else if(mesa.estado!=="disponible")throw new Error("Esa mesa ya está ocupada o reservada.");
+      const total=Number(v.total||0);
+      if(!Number.isFinite(total)||total<0)throw new Error("Importe inicial no válido.");
+      const id=await rpc("bd_abrir_cuenta_panel",{p_mesa_id:mesa.id,p_nombre:(v.customer.trim()||label),p_total:total,p_responsable_empleado_id:v.employee||null});
+      e.currentTarget.reset();await refresh();show("tables");
+    }catch(error){fail(error)}
+  });
+  $("tableRows").addEventListener("click",async e=>{
+    const add=e.target.closest("[data-table-add]"),close=e.target.closest("[data-table-close]");
+    if(!add&&!close)return;
+    try{
+      requireArea("salon");
+      const id=(add||close).dataset.tableAdd||(add||close).dataset.tableClose;
+      const account=state.tables.find(x=>x.id===id);
+      if(!account)throw new Error("No se encontró la cuenta.");
+      if(add){
+        const amount=Number(prompt("Importe que deseas agregar:", "0"));
+        if(!Number.isFinite(amount)||amount<=0)return;
+        await rpc("bd_agregar_importe_cuenta_panel",{p_cuenta_id:id,p_importe:amount});
+      }else{
+        const open=state.cashSessions.filter(c=>c.estado==="abierta");
+        const method=prompt("Forma de pago: efectivo, tarjeta o transferencia","efectivo");
+        if(!method)return;
+        const payment=method.trim().toLowerCase();
+        if(!["efectivo","tarjeta","transferencia"].includes(payment))throw new Error("Forma de pago no válida.");
+        let cashId=null;
+        if(payment==="efectivo"){
+          const session=open[0];
+          if(!session)throw new Error("No hay caja abierta. Abre caja antes de cobrar en efectivo.");
+          cashId=session.id;
+        }
+        await rpc("bd_cobrar_cuenta_simple",{p_cuenta_id:id,p_metodo:payment,p_sesion_caja_id:cashId});
+      }
+      await refresh();
+    }catch(error){fail(error)}
+  });
+  $("inventorySearch").addEventListener("input",renderInventory);
+  $("inventoryItemForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      requireArea("inventario");
+      await rpc("bd_crear_articulo_inventario_panel",{p_nombre:requireText(v.name,"artículo"),p_categoria:v.category.trim()||null,p_unidad:requireText(v.unit,"unidad"),p_stock_inicial:Number(v.stock||0),p_minimo:Number(v.min||0)});
+      e.currentTarget.reset();await refresh();show("inventory");
+    }catch(error){fail(error)}
+  });
+  $("inventoryRows").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-inventory-edit-min]");if(!b)return;
+    const item=state.inventory.find(x=>x.id===b.dataset.inventoryEditMin);if(!item)return;
+    const min=Number(prompt("Nueva existencia mínima para "+item.nombre+":",String(item.min)));
+    if(!Number.isFinite(min)||min<0)return;
+    try{
+      requireArea("inventario");
+      const warehouse=selectedWarehouse();
+      const {error}=await db.from("bd_existencias").update({minimo:min}).eq("articulo_id",item.id).eq("almacen_id",warehouse);
+      if(error)throw error;
+      await refresh();
+    }catch(error){fail(error)}
+  });
+  $("inventoryMovementForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      requireArea("inventario");
+      const item=state.inventory.find(x=>x.id===v.item);
+      if(!item)throw new Error("Selecciona un artículo.");
+      const quantity=Number(v.quantity);
+      if(!Number.isFinite(quantity)||quantity<=0)throw new Error("Cantidad no válida.");
+      const warehouse=selectedWarehouse();
+      await rpc("bd_registrar_movimiento_inventario_panel",{
+        p_articulo_id:item.id,p_tipo:v.type.toLowerCase(),p_cantidad:quantity,
+        p_almacen_origen_id:v.type==="Salida"?warehouse:null,
+        p_almacen_destino_id:v.type==="Entrada"?warehouse:null,
+        p_observaciones:v.notes.trim()||null,p_costo_unitario:null
+      });
+      e.currentTarget.reset();await refresh();
+    }catch(error){fail(error)}
+  });
+  $("cashboxForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      requireArea("caja");
+      const employee=state.employees.find(x=>x.id===v.employee&&x.activo);
+      if(!employee)throw new Error("Selecciona un responsable activo.");
+      const cashbox=state.cashboxes.find(x=>x.codigo==="CAJA-PRINCIPAL"&&x.activa);
+      if(!cashbox)throw new Error("No existe la caja principal.");
+      const amount=Number(v.opening);
+      if(!Number.isFinite(amount)||amount<0)throw new Error("Fondo inicial no válido.");
+      await rpc("bd_abrir_caja_panel",{p_caja_id:cashbox.id,p_fondo_inicial:amount,p_responsable_empleado_id:employee.id});
+      e.currentTarget.reset();await refresh();
+    }catch(error){fail(error)}
+  });
+  $("cashboxRows").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-cash-close]");if(!b)return;
+    const session=state.cashSessions.find(x=>x.id===b.dataset.cashClose);if(!session)return;
+    const counted=Number(prompt("Efectivo contado al cierre:",String(session.fondo_inicial||0)));
+    if(!Number.isFinite(counted)||counted<0)return;
+    try{
+      requireArea("caja");
+      await rpc("bd_cerrar_caja_panel",{p_sesion_caja_id:session.id,p_efectivo_contado:counted,p_observaciones:"Cierre desde Administración general"});
+      await refresh();
+    }catch(error){fail(error)}
+  });
+  $("cashSaleForm").addEventListener("submit",async e=>{
+    e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      requireArea("caja");
+      const session=selectedOpenCashSession(v.cashbox);
+      const total=Number(v.total);
+      if(!Number.isFinite(total)||total<=0)throw new Error("El importe debe ser mayor que cero.");
+      await rpc("bd_registrar_venta_simple",{p_folio:requireText(v.folio,"folio"),p_sesion_caja_id:session.id,p_metodo:v.method,p_total:total,p_detalle:v.detail.trim()||null});
+      e.currentTarget.reset();await refresh();
+    }catch(error){fail(error)}
+  });
+  $("salesCashboxFilter").addEventListener("change",renderCashSales);
+  $("salesMethodFilter").addEventListener("change",renderCashSales);
+}
+function start(){
+  bindEvents();
+  $("workspace").hidden=true;
+  $("loginScreen").hidden=false;
+  restoreSession();
+}
+if(!window.supabase||!window.supabase.createClient){
+  msg("No se pudo cargar la conexión con Supabase. Recarga la página.");
+  return;
+}
+start();
 })();
