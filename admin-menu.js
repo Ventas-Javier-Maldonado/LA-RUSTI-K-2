@@ -572,6 +572,7 @@ async function loadOrders(){
 }
 const orderStateNames={nuevo:"Nuevo",aceptado:"Aceptado",preparacion:"En preparación",listo:"Listo",entregado:"Entregado",cancelado:"Cancelado"};
 const orderTypeNames={mesa:"En restaurante",recoger:"Para recoger",domicilio:"A domicilio",mostrador:"Mostrador",otro:"Otro"};
+const deliveryStateNames={pendiente:"Pendiente",asignada:"Asignada",en_camino:"En camino",entregada:"Entregada",fallida:"Fallida",cancelada:"Cancelada"};
 function renderOrders(){
   const q=$("orderSearch").value.trim().toLowerCase();
   const status=$("orderStatusFilter").value;
@@ -602,7 +603,9 @@ function renderOrders(){
         deliveryActions+='<button class="btn" type="button" data-assign-delivery="'+delivery.id+'">GUARDAR REPARTIDOR</button>';
       }
       if(delivery.estado==="asignada")deliveryActions+='<button class="btn" type="button" data-delivery-state="'+delivery.id+'" data-delivery-next="en_camino">EN CAMINO</button>';
+      if(["pendiente","asignada","en_camino"].includes(delivery.estado))deliveryActions+='<button class="btn danger" type="button" data-delivery-state="'+delivery.id+'" data-delivery-next="fallida">MARCAR FALLIDA</button>';
       if(delivery.estado==="en_camino")deliveryActions+='<span class="tag">EN CAMINO</span>';
+      if(delivery.estado==="fallida")deliveryActions+='<span class="tag off">ENTREGA FALLIDA</span>';
     }
     const driver=delivery?.repartidor_id?state.employees.find(employee=>employee.usuario_id===delivery.repartidor_id):null;
     const address=delivery?'<p><strong>Domicilio:</strong> '+safe(delivery.direccion)+' '+safe(delivery.referencias||"")+'</p>':"";
@@ -612,7 +615,7 @@ function renderOrders(){
       '<p><strong>Cliente:</strong> '+safe(customer?.nombre||"Cliente")+' · '+safe(customer?.telefono||"Sin teléfono")+'</p>'+address+
       '<div class="order-lines">'+lines+'</div>'+
       (order.notas?'<p><strong>Notas:</strong> '+safe(order.notas)+'</p>':"")+
-      (delivery?'<p><strong>Entrega:</strong> '+safe(delivery.estado)+'</p>':"")+driverText+
+      (delivery?'<p><strong>Entrega:</strong> '+safe(deliveryStateNames[delivery.estado]||delivery.estado)+'</p>':"")+driverText+
       '<div class="actions">'+actions+deliveryActions+'</div>'+
     '</article>';
   }).join(""):'<div class="empty">No hay pedidos que coincidan con los filtros.</div>';
@@ -636,6 +639,7 @@ async function changeDeliveryState(id,next){
   const delivery=state.deliveries.find(item=>item.id===id);
   if(!delivery)return;
   if(next==="en_camino"&&!delivery.repartidor_id)throw new Error("Primero asigna un repartidor a esta entrega.");
+  if(next==="fallida"&&!window.confirm("¿Registrar esta entrega como fallida? La entrega quedará cerrada; cancela el pedido si ya no se realizará."))return;
   await rpc("bd_actualizar_estado_entrega",{p_entrega_id:id,p_estado:next});
   await loadOrders();
 }
