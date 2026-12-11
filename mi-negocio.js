@@ -2,6 +2,10 @@
 (function(){
 "use strict";
 const KEY="rustik2_admin_general_v1";
+const SUPABASE_URL="https://ofrhornuybsxqtmlmuqw.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_f6wYBCnKGo4eKRZWqNSm4Q_2T9zdG8u";
+const OWNER_ROLE_ID="3303f5d9-824d-420c-868a-28df030ab4ed";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -12,7 +16,20 @@ let state;try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(empty
 Object.keys(empty).forEach(k=>{if(!Array.isArray(state[k]))state[k]=[]});
 function log(type,action,detail,who="Administración"){state.history.unshift({id:makeId(),date:now(),type,action,detail,who})}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
-function msg(text){$("loginMessage").textContent=text||""}
+function msg(text,isError=true){const el=$("loginMessage");el.textContent=text||"";el.classList.toggle("error",!!text&&isError);el.classList.toggle("ok",!!text&&!isError)}
+async function openAuthenticatedPanel(user){
+  const {data:role,error}=await supabaseClient.from("bd_usuario_roles").select("id").eq("usuario_id",user.id).eq("rol_id",OWNER_ROLE_ID).eq("activo",true).maybeSingle();
+  if(error) throw error;
+  if(!role) throw new Error("Tu cuenta inició sesión, pero no tiene asignado el rol Propietario activo.");
+  $("loginScreen").hidden=true;$("workspace").hidden=false;
+  $("userEmail").textContent=user.email||"Cuenta autorizada";$("userRole").textContent="Propietario";
+  renderAll();show("home");
+}
+async function restoreSession(){
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error){msg("No se pudo comprobar la sesión. Intenta de nuevo.");return}
+  if(data.session){try{await openAuthenticatedPanel(data.session.user)}catch(err){await supabaseClient.auth.signOut();msg(err.message||"No tienes acceso autorizado.")}}
+}
 function show(view){const names={home:["Administración general","homeView"],employees:["Empleados","employeesView"],history:["Historial general","historyView"],tables:["Mesas y cuentas abiertas","tablesView"],inventory:["Inventario","inventoryView"],cashboxes:["Cajas y responsables","cashboxesView"],cashsales:["Ventas por caja","cashsalesView"]};const v=names[view]||names.home;document.querySelectorAll(".view").forEach(el=>el.hidden=true);$(v[1]).hidden=false;$("pageTitle").textContent=v[0];document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));window.scrollTo({top:0,behavior:"smooth"})}
 function employeeOptions(id){const opts=state.employees.filter(e=>e.active).map(e=>'<option value="'+safe(e.id)+'" '+(e.id===id?"selected":"")+'>'+safe(e.name)+" · "+safe(e.role)+"</option>").join("");return '<option value="">Seleccionar responsable</option>'+opts}
 function renderEmployees(){const q=$("employeeSearch").value.toLowerCase();const rows=state.employees.filter(e=>[e.name,e.email,e.phone,e.role].join(" ").toLowerCase().includes(q));$("employeeRows").innerHTML=rows.map(e=>'<tr><td>'+safe(e.name)+'</td><td>'+safe(e.phone||"—")+'</td><td>'+safe(e.email||"—")+'</td><td>'+safe(e.role)+'</td><td><span class="data-status '+(e.active?"done":"cancelled")+'">'+(e.active?"Activo":"Inactivo")+'</span></td><td><button class="small-action" data-employee-toggle="'+safe(e.id)+'">'+(e.active?"Desactivar":"Activar")+'</button> <button class="small-action" data-employee-delete="'+safe(e.id)+'">Eliminar</button></td></tr>').join("")||'<tr><td colspan="6">No hay empleados registrados.</td></tr>';$("employeeCount").textContent=state.employees.length;$("employeeActive").textContent=state.employees.filter(e=>e.active).length;["tableEmployee","inventoryEmployee","cashboxEmployee"].forEach(id=>$(id).innerHTML=employeeOptions())}
@@ -23,8 +40,15 @@ function renderCashboxes(){const open=state.cashboxes.filter(c=>c.status==="Abie
 function renderCashSales(){const box=$("salesCashboxFilter").value,method=$("salesMethodFilter").value;const rows=state.sales.filter(s=>(!box||s.cashboxId===box)&&(!method||s.method===method));$("cashSalesTotal").textContent=money(rows.reduce((sum,s)=>sum+Number(s.total),0));$("cashSalesCount").textContent=rows.length;$("cashSalesRows").innerHTML=rows.map(s=>'<tr><td>'+safe(s.date)+'</td><td>'+safe(s.folio)+'</td><td>'+safe(s.cashboxName)+'</td><td>'+safe(s.employeeName)+'</td><td>'+safe(s.method)+'</td><td>'+safe(s.detail||"—")+'</td><td>'+money(s.total)+'</td></tr>').join("")||'<tr><td colspan="7">No hay ventas para los filtros seleccionados.</td></tr>'}
 function renderHome(){$("homeEmployees").textContent=state.employees.filter(e=>e.active).length;$("homeAccounts").textContent=state.tables.filter(t=>t.status==="Abierta").length;$("homeCashboxes").textContent=state.cashboxes.filter(c=>c.status==="Abierta").length;$("homeInventory").textContent=state.inventory.length}
 function renderAll(){renderEmployees();renderHistory();renderTables();renderInventory();renderCashboxes();renderCashSales();renderHome()}
-$("previewButton").addEventListener("click",()=>{$("loginScreen").hidden=true;$("workspace").hidden=false;renderAll();show("home")});
-$("logoutButton").addEventListener("click",()=>{$("workspace").hidden=true;$("loginScreen").hidden=false;msg("")});
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("loginButton");button.disabled=true;button.textContent="VERIFICANDO...";msg("");
+  const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+  try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error) throw error;await openAuthenticatedPanel(data.user);msg("Sesión iniciada correctamente.",false)}
+  catch(err){await supabaseClient.auth.signOut();msg(err.message==="Invalid login credentials"?"Correo o contraseña incorrectos.":(err.message||"No fue posible iniciar sesión."))}
+  finally{button.disabled=false;button.textContent="ENTRAR AL PANEL"}
+});
+$("logoutButton").addEventListener("click",async()=>{await supabaseClient.auth.signOut();$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("")});
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
 $("employeeSearch").addEventListener("input",renderEmployees);
 $("employeeForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));if(v.email&&state.employees.some(x=>x.email.toLowerCase()===v.email.toLowerCase()))return alert("Ese correo ya está registrado.");state.employees.push({id:makeId(),name:v.name.trim(),phone:v.phone.trim(),email:v.email.trim(),role:v.role,active:true});log("Empleado","Alta de empleado",v.name.trim());e.currentTarget.reset();save()});
@@ -41,5 +65,5 @@ $("cashboxForm").addEventListener("submit",e=>{e.preventDefault();const v=Object
 $("cashboxRows").addEventListener("click",e=>{const b=e.target.closest("[data-cash-close]");if(!b)return;const c=state.cashboxes.find(x=>x.id===b.dataset.cashClose);if(c&&confirm("¿Cerrar la sesión de "+c.name+"?")){c.status="Cerrada";c.closed=now();log("Caja","Cierre de caja",c.name,c.employeeName);save()}});
 $("cashSaleForm").addEventListener("submit",e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));const c=state.cashboxes.find(x=>x.id===v.cashbox&&x.status==="Abierta");if(!c)return alert("Selecciona una caja abierta.");const total=Number(v.total);if(!Number.isFinite(total)||total<=0)return;state.sales.unshift({id:makeId(),date:now(),folio:v.folio.trim(),cashboxId:c.id,cashboxName:c.name,employeeName:c.employeeName,method:v.method,total,detail:v.detail.trim()});log("Caja","Registro de venta",v.folio+" · "+money(total),c.employeeName);e.currentTarget.reset();save()});
 $("salesCashboxFilter").addEventListener("change",renderCashSales);$("salesMethodFilter").addEventListener("change",renderCashSales);
-renderAll();$("workspace").hidden=true;$("loginScreen").hidden=false;
+renderAll();$("workspace").hidden=true;$("loginScreen").hidden=false;restoreSession();
 })();
