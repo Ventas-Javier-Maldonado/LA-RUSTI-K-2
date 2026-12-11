@@ -134,11 +134,11 @@ function renderRoles(){
   $("roleName").value=role.nombre;
   $("roleDescription").value=role.descripcion||"";
   const isSystem=role.es_sistema===true;
-  $("roleCode").disabled=isSystem;
-  $("roleName").disabled=isSystem;
-  $("roleDescription").disabled=isSystem;
+  $("roleCode").disabled=true;
+  $("roleName").disabled=true;
+  $("roleDescription").disabled=true;
   $("roleSave").disabled=isSystem;
-  $("roleMode").textContent=isSystem?"Los roles del sistema no se pueden modificar. Crea un rol personalizado para definir permisos propios.":"Puedes editar este rol personalizado. Los cambios se aplican a las cuentas que lo tengan asignado.";
+  $("roleMode").textContent=isSystem?"Los roles del sistema no se pueden modificar. Crea un rol personalizado para definir permisos propios.":"El código y nombre del rol se conservan; aquí puedes actualizar sus permisos. Los cambios se aplican a las cuentas que lo tengan asignado.";
   $("permissionGrid").innerHTML=state.permissions.map(p=>{
     const checked=codes.includes(p.codigo);
     return '<label class="permission-item"><input type="checkbox" data-permission="'+safe(p.codigo)+'" '+(checked?"checked ":"")+(isSystem?"disabled":"")+'><span>'+safe(p.descripcion||p.codigo)+'<code>'+safe(p.codigo)+'</code></span></label>';
