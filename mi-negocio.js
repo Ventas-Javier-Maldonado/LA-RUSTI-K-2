@@ -64,7 +64,7 @@ async function loadData(){
   ]);
   state.employees=results[0];
   state.categories=results[1];
-  state.articles=results[2].filter(item=>item.disponible);
+  state.articles=results[2];
   state.accountDetails=results[15];
   state.inventory=results[2].map(item=>{
     const stocks=results[3].filter(x=>x.articulo_id===item.id);
@@ -128,7 +128,7 @@ function renderAccountWorkspace(){
   $("accountDetailRows").innerHTML=details.map(d=>'<tr><td>'+safe(d.nombre_articulo)+'</td><td>'+Number(d.cantidad).toLocaleString("es-MX")+'</td><td>'+money(d.precio_unitario)+'</td><td>'+money(Number(d.cantidad)*Number(d.precio_unitario))+'</td><td>'+safe(d.notas||"—")+'</td></tr>').join("")||'<tr><td colspan="5">Todavía no hay artículos agregados.</td></tr>';
   const total=details.reduce((sum,d)=>sum+Number(d.cantidad)*Number(d.precio_unitario),0);
   $("accountDetailTotal").textContent=money(total);
-  $("accountArticle").innerHTML='<option value="">Seleccionar artículo del menú</option>'+state.articles.map(a=>'<option value="'+safe(a.id)+'">'+safe(a.nombre)+' · '+money(a.precio)+'</option>').join("");
+  $("accountArticle").innerHTML='<option value="">Seleccionar artículo del menú</option>'+state.articles.filter(a=>a.disponible).map(a=>'<option value="'+safe(a.id)+'">'+safe(a.nombre)+' · '+money(a.precio)+'</option>').join("");
   const open=state.cashSessions.filter(c=>c.estado==="abierta");
   $("accountCashSession").innerHTML='<option value="">Seleccionar caja abierta</option>'+open.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.cashboxName)+' · '+safe(c.employeeName)+'</option>').join("");
   $("accountWarehouse").innerHTML='<option value="">Sin almacén</option>'+state.warehouses.map(w=>'<option value="'+safe(w.id)+'">'+safe(w.nombre)+'</option>').join("");
