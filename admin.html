@@ -91,6 +91,8 @@
 @media(max-width:980px){.menu-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.menu-admin-grid{grid-template-columns:1fr}}
 
+.delivery-assignment{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.delivery-assignment select{min-width:180px;max-width:100%;min-height:36px;border:1px solid var(--line);border-radius:7px;background:#0b1720;color:#fff;padding:6px 9px}
 </style>
 </head>
 <body>
@@ -199,6 +201,7 @@
     </select>
   </div>
   <p class="notice">Para iniciar la preparación o devolver existencias de un pedido cancelado, el responsable debe activar primero la sesión QR de Almacén desde el panel principal.</p>
+  <p class="notice">Para asignar entregas a domicilio, primero registra al repartidor como empleado activo desde el apartado Empleados.</p>
   <div id="orderList" class="product-list" aria-live="polite"></div>
 </div>
 </section>
