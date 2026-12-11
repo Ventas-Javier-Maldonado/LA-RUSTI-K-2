@@ -3,7 +3,7 @@ const CACHE_NAME = "rustik-food-v11";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
-  "./menu-publico.js",
+  "./menu-publico.js?v=20261211-01",
   "./manifest.webmanifest",
   "./images/logo-rustik.png",
   "./images/icons/icon-192.png",
