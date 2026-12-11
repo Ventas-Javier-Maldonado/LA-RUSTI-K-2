@@ -2662,6 +2662,7 @@ function foodCard(item){
         `
         <img
           class="food-photo"
+          loading="lazy"
           src="${escapeHTML(safeImageSource(item.img))}"
           alt="${escapeHTML(item.name)}"
           onerror="this.classList.add('is-missing')"
@@ -3054,6 +3055,7 @@ function updateCart(){
             `
             <img
               class="cart-thumb"
+              loading="lazy"
               src="${escapeHTML(safeImageSource(x.img))}"
               onerror="this.style.visibility='hidden'"
             >
