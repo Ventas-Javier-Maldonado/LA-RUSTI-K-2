@@ -156,6 +156,10 @@
 
 <section class="view" id="view-recetas">
 <div class="heading"><div><h2>Recetas</h2><p>Ingredientes, cantidades, unidades y preparación de cada platillo.</p></div><button class="btn primary" id="newRecipe">NUEVA RECETA</button></div>
+<div class="panel">
+  <p class="notice">Los pedidos descuentan ingredientes al iniciar la preparación solo si el platillo tiene una receta activa y sus insumos cuentan con existencias. Registra aquí las recetas y captura las existencias en Inventario con la sesión QR de Almacén; las cantidades no se inventan automáticamente.</p>
+  <a class="btn" href="./mi-negocio.html?view=inventory">ABRIR INVENTARIO</a>
+</div>
 <div class="panel"><form id="recipeForm"><div class="formgrid"><div class="field"><label for="rProduct">Platillo relacionado</label><select id="rProduct" required></select></div><div class="field"><label for="rYield">Rendimiento (porciones)</label><input id="rYield" type="number" min="0.001" step="0.001" value="1" required></div>
 <div class="field"><label for="rYieldUnit">Unidad del rendimiento</label><input id="rYieldUnit" value="pieza" maxlength="30" required></div><div class="field full"><label>Ingredientes</label><div class="recipe-lines" id="recipeLines"></div><button class="btn" type="button" id="addIngredient">AGREGAR INGREDIENTE</button></div><div class="field full"><label for="rSteps">Preparación</label><textarea id="rSteps" placeholder="Describe el proceso de preparación..."></textarea></div></div><div class="actions"><button class="btn primary" type="submit">GUARDAR RECETA</button><button class="btn" type="button" id="cancelRecipe">CANCELAR</button></div><p class="notice" id="recipeMessage"></p></form></div>
 <div class="panel"><h3>Recetario</h3><div class="toolbar"><input id="recipeSearch" placeholder="Buscar receta o platillo..."></div><div class="tablewrap"><table class="table"><thead><tr><th>PLATILLO</th><th>RENDIMIENTO</th><th>INGREDIENTES</th><th>PREPARACIÓN</th><th>ACCIONES</th></tr></thead><tbody id="recipeRows"></tbody></table></div></div>
@@ -201,6 +205,7 @@
     </select>
   </div>
   <p class="notice">Para iniciar la preparación o devolver existencias de un pedido cancelado, el responsable debe activar primero la sesión QR de Almacén desde el panel principal.</p>
+  <p class="notice">Los insumos se descuentan al iniciar la preparación cuando existe una receta activa y hay existencias. Los platillos sin receta ni control directo no generan salida de inventario.</p>
   <p class="notice">Para asignar entregas, registra al repartidor como empleado activo, crea su cuenta e invítalo desde Empleados. Solo las cuentas vinculadas aparecerán en la lista.</p>
   <div id="orderList" class="product-list" aria-live="polite"></div>
 </div>
@@ -229,7 +234,7 @@
 </section>
 </main></div></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./admin-menu.js?v=20261211-03"></script>
+<script src="./admin-menu.js?v=20261211-04"></script>
 
 </body>
 </html>
