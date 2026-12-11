@@ -387,7 +387,9 @@ $("inventorySearch").addEventListener("input",renderInventory);
         const {error}=await db.from("bd_articulos").update({disponible:!item.disponible,publicado:item.disponible?false:item.publicado,actualizado_por:currentUser.id}).eq("id",item.id);
         if(error)throw error;
       }else{
-        const min=Number(prompt("Nueva existencia mínima para "+item.nombre+":",String(item.min)));
+        const rawMin=prompt("Nueva existencia mínima para "+item.nombre+":",String(item.min));
+        if(rawMin===null||rawMin.trim()==="")return;
+        const min=Number(rawMin);
         if(!Number.isFinite(min)||min<0)return;
         await rpc("bd_actualizar_minimo_inventario_panel",{p_articulo_id:item.id,p_almacen_id:selectedWarehouse(),p_minimo:min});
       }
@@ -429,7 +431,9 @@ $("inventorySearch").addEventListener("input",renderInventory);
   $("cashboxRows").addEventListener("click",async e=>{
     const b=e.target.closest("[data-cash-close]");if(!b)return;
     const session=state.cashSessions.find(x=>x.id===b.dataset.cashClose);if(!session)return;
-    const counted=Number(prompt("Efectivo contado al cierre:",String(session.fondo_inicial||0)));
+    const rawCounted=prompt("Efectivo contado al cierre:",String(session.fondo_inicial||0));
+    if(rawCounted===null||rawCounted.trim()==="")return;
+    const counted=Number(rawCounted);
     if(!Number.isFinite(counted)||counted<0)return;
     try{
 
