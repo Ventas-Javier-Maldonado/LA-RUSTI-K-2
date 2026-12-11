@@ -129,7 +129,7 @@ async function loadPublicMenu(){
     query(db.from("bd_negocio_publico").select("*").eq("id",1).limit(1)),
     query(db.from("bd_categorias_publicas").select("id,codigo,nombre,descripcion,orden,activa").order("orden").order("nombre")),
     query(db.from("bd_menu_publico").select("id,categoria_id,categoria,categoria_codigo,nombre,descripcion,tipo,unidad,precio,imagen_path,orden").order("orden").order("nombre")),
-    query(db.from("bd_promociones_publicas").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,etiqueta,imagen_path,orden").order("orden").order("nombre"))
+    query(db.from("bd_promociones_publicas").select("id,nombre,descripcion,tipo_descuento,valor,inicia_at,termina_at,etiqueta,imagen_path,orden,regla").order("orden").order("nombre"))
   ]);
   business=businessRows?.[0]||null;
   categories=categoryRows||[];
@@ -163,6 +163,65 @@ async function loadPublicMenu(){
   else setNotice("",false);
   updateCart();
 }
+function calculateCartPromotion(){
+  const subtotal=cart.reduce((sum,item)=>sum+(Number(item.price)||0)*item.qty,0);
+  for(const promo of promotions){
+    const rule=promo.regla||{};
+    let discount=0;
+    if(rule.kind==="second_half"){
+      const eligible=cart.filter(item=>(rule.eligible_ids||[]).includes(item.id));
+      let units=Math.floor(eligible.reduce((sum,item)=>sum+item.qty,0)/2);
+      const prices=eligible.map(item=>({price:Number(item.price)||0,qty:item.qty}))
+        .sort((a,b)=>a.price-b.price);
+      for(const row of prices){
+        if(units<=0)break;
+        const take=Math.min(units,row.qty);
+        discount+=Math.round(row.price*0.5*take*100)/100;
+        units-=take;
+      }
+    }else if(rule.kind==="addon_price"){
+      const primary=(rule.primary_ids||[]).reduce((sum,id)=>sum+cart.filter(item=>item.id===id).reduce((n,item)=>n+item.qty,0),0);
+      const addons=cart.filter(item=>(rule.addon_ids||[]).includes(item.id));
+      let pairs=Math.min(primary,addons.reduce((sum,item)=>sum+item.qty,0));
+      if(Number.isFinite(Number(rule.max_bundles)))pairs=Math.min(pairs,Number(rule.max_bundles));
+      const addonRows=addons.map(item=>({price:Number(item.price)||0,qty:item.qty})).sort((a,b)=>b.price-a.price);
+      for(const row of addonRows){
+        if(pairs<=0)break;
+        const take=Math.min(pairs,row.qty);
+        discount+=Math.round(Math.max(0,row.price-Math.max(0,Number(rule.addon_price)||0))*take*100)/100;
+        pairs-=take;
+      }
+    }else if(rule.kind==="bundle_fixed"){
+      let bundles=Infinity;
+      for(const group of rule.groups||[]){
+        const ids=group.product_ids||[];
+        const quantity=Math.max(1,Number(group.quantity)||1);
+        const count=cart.filter(item=>ids.includes(item.id)).reduce((sum,item)=>sum+item.qty,0);
+        bundles=Math.min(bundles,Math.floor(count/quantity));
+      }
+      if(Number.isFinite(Number(rule.max_bundles)))bundles=Math.min(bundles,Number(rule.max_bundles));
+      if(bundles>0&&Number.isFinite(bundles)){
+        let bundleCost=0;
+        for(const group of rule.groups||[]){
+          let needed=bundles*Math.max(1,Number(group.quantity)||1);
+          const rows=cart.filter(item=>(group.product_ids||[]).includes(item.id))
+            .map(item=>({price:Number(item.price)||0,qty:item.qty})).sort((a,b)=>a.price-b.price);
+          for(const row of rows){
+            if(needed<=0)break;
+            const take=Math.min(needed,row.qty);
+            bundleCost+=row.price*take;
+            needed-=take;
+          }
+          if(needed>0){bundleCost=0;break;}
+        }
+        discount=Math.max(0,bundleCost-Math.max(0,Number(rule.bundle_price)||0)*bundles);
+      }
+    }
+    discount=Math.min(subtotal,Math.round(discount*100)/100);
+    if(discount>0)return {subtotal,discount,total:Math.max(0,Math.round((subtotal-discount)*100)/100),name:promo.nombre};
+  }
+  return {subtotal,discount:0,total:subtotal,name:""};
+}
 function renderCart(){
   const count=cart.reduce((sum,item)=>sum+item.qty,0);
   $("cartCount").textContent=count;
@@ -190,7 +249,13 @@ function renderCart(){
     '</div>'+lineTotal+'</div>';
   }).join("");
   if(pricesVisible){
-    $("cartTotal").textContent=money(cart.reduce((sum,item)=>sum+(item.price||0)*item.qty,0));
+    const pricing=calculateCartPromotion();
+    $("cartTotal").textContent=money(pricing.total);
+    const preview=$("cartPromoPreview");
+    if(preview){
+      preview.textContent=pricing.discount>0?pricing.name+" · Ahorras "+money(pricing.discount):"";
+      preview.hidden=pricing.discount<=0;
+    }
   }
 }
 function updateCart(){renderCart()}
