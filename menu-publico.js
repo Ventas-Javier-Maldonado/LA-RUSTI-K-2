@@ -481,6 +481,44 @@ async function trackOrder(){
     result.textContent=error.message||"No se pudo consultar el seguimiento.";
   }
 }
+let activeDish=null;
+function ensureDishOverlay(){
+  let overlay=$("dishOverlay");
+  if(overlay)return overlay;
+  overlay=document.createElement("div");
+  overlay.id="dishOverlay";
+  overlay.className="dish-overlay";
+  overlay.hidden=true;
+  overlay.innerHTML='<div class="dish-panel" role="dialog" aria-modal="true" aria-label="Detalle del platillo">'+
+    '<button class="dish-close" type="button" data-close-dish aria-label="Cerrar ficha">×</button>'+
+    '<img class="dish-photo" id="dishPhoto" alt="">'+
+    '<div class="dish-info"><div class="food-name" id="dishName"></div><div class="food-desc" id="dishDescription"></div>'+
+    '<div class="food-bottom"><span class="price" id="dishPrice"></span><button class="add-btn" type="button" id="dishAddButton">+ Agregar al pedido</button></div></div></div>';
+  overlay.addEventListener("click",event=>{if(event.target===overlay)closeDish();});
+  document.body.appendChild(overlay);
+  return overlay;
+}
+function openDish(item){
+  activeDish=item;
+  ensureDishOverlay();
+  const photo=$("dishPhoto");
+  photo.src=item.img||"";
+  photo.alt=item.name||"";
+  photo.classList.toggle("is-missing",!item.img);
+  $("dishName").textContent=item.name||"";
+  $("dishDescription").textContent=item.desc||"";
+  $("dishPrice").textContent=item.price===null?"Consultar":money(item.price);
+  $("dishAddButton").onclick=()=>{addToCart(activeDish);closeDish();};
+  $("dishOverlay").hidden=false;
+  document.body.style.overflow="hidden";
+}
+function closeDish(){
+  const overlay=$("dishOverlay");
+  if(!overlay||overlay.hidden)return;
+  overlay.hidden=true;
+  document.body.style.overflow="";
+  activeDish=null;
+}
 function registerServiceWorker(){
   if("serviceWorker" in navigator){
     window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("No se pudo registrar el modo sin conexión",error)));
@@ -494,11 +532,25 @@ function bindEvents(){
   window.addEventListener("scroll",updateHeader,{passive:true});
   updateHeader();
   document.addEventListener("click",event=>{
-    const button=event.target.closest("[data-add-item]");
-    if(!button)return;
-    try{addToCart(JSON.parse(button.dataset.addItem))}
-    catch(error){console.error(error);toast("No se pudo agregar el artículo. Actualiza el menú.")}
+    const close=event.target.closest("[data-close-dish]");
+    if(close){closeDish();return;}
+    const addButton=event.target.closest("[data-add-item]");
+    if(addButton){
+      try{addToCart(JSON.parse(addButton.dataset.addItem));closeDish();}
+      catch(error){console.error(error);toast("No se pudo agregar el artículo. Actualiza el menú.")}
+      return;
+    }
+    const card=event.target.closest(".menu-card");
+    if(card){
+      try{
+        const item=JSON.parse(card.querySelector("[data-add-item]").dataset.addItem);
+        openDish(item);
+      }catch(error){console.error(error);}
+    }
   });
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeDish();});
+  window.addEventListener("wheel",()=>{if(activeDish)closeDish();},{passive:true});
+  window.addEventListener("touchmove",()=>{if(activeDish)closeDish();},{passive:true});
   $("trackOrderButton").addEventListener("click",trackOrder);
   const music=$("bgMusic");
   const musicButton=$("musicToggle");
