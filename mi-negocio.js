@@ -382,13 +382,9 @@ function bindEvents(){
         if(!method)return;
         const payment=method.trim().toLowerCase();
         if(!["efectivo","tarjeta","transferencia"].includes(payment))throw new Error("Forma de pago no válida.");
-        let cashId=null;
-        if(payment==="efectivo"){
-          const session=open[0];
-          if(!session)throw new Error("No hay caja abierta. Abre caja antes de cobrar en efectivo.");
-          cashId=session.id;
-        }
-        await rpc("bd_cobrar_cuenta_simple",{p_cuenta_id:id,p_metodo:payment,p_sesion_caja_id:cashId});
+        const session=open[0];
+        if(!session)throw new Error("No hay caja abierta. Abre caja antes de cobrar la cuenta.");
+        await rpc("bd_cobrar_cuenta_simple",{p_cuenta_id:id,p_metodo:payment,p_sesion_caja_id:session.id});
       }
       await refresh();
     }catch(error){fail(error)}
