@@ -593,7 +593,7 @@ function renderOrders(){
     if(order.estado==="nuevo")actions+='<button class="btn primary" type="button" data-order-state="'+order.id+'" data-next-state="aceptado">ACEPTAR PEDIDO</button>';
     if(order.estado==="aceptado")actions+='<button class="btn primary" type="button" data-order-state="'+order.id+'" data-next-state="preparacion">INICIAR PREPARACIÓN</button>';
     if(order.estado==="preparacion")actions+='<button class="btn primary" type="button" data-order-state="'+order.id+'" data-next-state="listo">MARCAR LISTO</button>';
-    if(order.estado==="listo")actions+='<button class="btn primary" type="button" data-order-state="'+order.id+'" data-next-state="entregado">MARCAR ENTREGADO</button>';
+    if(order.estado==="listo"&&(!delivery||delivery.estado!=="fallida"))actions+='<button class="btn primary" type="button" data-order-state="'+order.id+'" data-next-state="entregado">MARCAR ENTREGADO</button>';
     if(!["entregado","cancelado"].includes(order.estado))actions+='<button class="btn danger" type="button" data-order-state="'+order.id+'" data-next-state="cancelado">CANCELAR</button>';
     let deliveryActions="";
     if(delivery&&order.estado!=="entregado"&&order.estado!=="cancelado"){
