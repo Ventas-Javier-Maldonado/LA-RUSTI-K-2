@@ -106,7 +106,7 @@ async function signIn(event){
  try{
   const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
   if(error)throw error;user=data.user;await loadAssigned();
- }catch(error){await db.auth.signOut();user=null;message("loginMessage",error.message||"No fue posible iniciar sesión.");}
+ }catch(error){await db.auth.signOut();user=null;assignment=null;sessionId=null;show("loginPanel",true);show("assignedPanel",false);show("posArea",false);message("loginMessage",error.message||"No fue posible iniciar sesión.");}
  finally{button.disabled=false;}
 }
 async function restore(){
