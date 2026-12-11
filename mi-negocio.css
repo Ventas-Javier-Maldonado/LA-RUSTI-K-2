@@ -323,3 +323,34 @@ input:focus { border-color: var(--blue); }
 .compact{margin-top:14px}
 @media(max-width:900px){.workspace{grid-template-columns:1fr}.sidebar{position:relative;height:auto;padding:14px;gap:4px}.sidebar .brand{padding-bottom:12px}.sidebar .side-label{display:none}.sidebar .nav-item{width:auto;display:inline-flex;flex:0 0 auto}.sidebar{overflow-x:auto;flex-direction:row;align-items:center;flex-wrap:nowrap}.sidebar .brand{flex:0 0 auto}.sidebar-bottom{display:none}.main-area{padding:0 18px 35px}.topbar{min-height:82px}}
 @media(max-width:600px){.main-area{padding:0 12px 28px}.topbar{align-items:flex-start;padding:17px 0;flex-direction:column;gap:10px}.topbar h1{font-size:29px}.top-actions{width:100%;justify-content:flex-start}.data-form{grid-template-columns:1fr}.data-panel-head{align-items:flex-start;flex-direction:column}.data-panel-head input,.data-panel-head select,.data-filters input,.data-filters select{max-width:none;width:100%}.data-filters{width:100%}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.module-grid{grid-template-columns:1fr 1fr}.module-card{min-height:130px;padding:15px}}
+
+/* Sesión operativa QR y migración a Supabase */
+.session-strip {
+  display: grid;
+  grid-template-columns: minmax(210px, .8fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 12px 18px;
+  margin: 16px 0 4px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0c1a24;
+}
+.session-strip-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.session-strip-info strong { display: block; color: #eaf0f3; font-size: 12px; }
+.session-strip-info small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+.session-indicator { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: #d69b39; }
+.session-indicator.active { background: var(--green); box-shadow: 0 0 0 4px rgba(67,197,139,.1); }
+.session-strip-controls { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
+.session-strip-controls input { flex: 1 1 150px; width: auto; min-width: 140px; min-height: 38px; margin: 0; padding: 8px 10px; font-size: 11px; }
+.session-strip-controls .button { min-height: 38px; padding: 8px 11px; font-size: 10px; }
+.session-message { grid-column: 1 / -1; min-height: 0; margin: 0; color: var(--muted); font-size: 10px; }
+.session-message.error { color: #ffaaa6; }
+.session-message.ok { color: var(--green); }
+.qr-reader { grid-column: 1 / -1; width: min(100%, 420px); margin: 8px auto; overflow: hidden; border-radius: 10px; background: #fff; }
+@media(max-width:720px) {
+  .session-strip { grid-template-columns: 1fr; }
+  .session-strip-controls { justify-content: stretch; }
+  .session-strip-controls input { flex-basis: 100%; }
+  .session-strip-controls .button { flex: 1 1 auto; }
+}
