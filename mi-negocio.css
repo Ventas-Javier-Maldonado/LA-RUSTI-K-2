@@ -373,3 +373,12 @@ input:focus { border-color: var(--blue); }
   body.print-qr .qr-label { break-inside:avoid; }
   body.print-qr .qr-labels-head .button { display:none; }
 }
+/* Mesas y cuentas: consumo y cobro */
+.account-workspace{border-color:rgba(238,190,52,.38)}
+.account-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:14px;margin-bottom:14px}
+.account-subpanel{min-width:0;padding:15px;border:1px solid var(--line);border-radius:10px;background:#0a1720}
+.account-subpanel h4{margin:0 0 12px;color:#f2f5f7;font-size:13px}
+.account-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:#b9c4cb;font-size:12px}
+.account-total strong{color:var(--yellow);font-size:20px}
+#accountPayButton:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:850px){.account-grid{grid-template-columns:1fr}}
