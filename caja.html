@@ -111,7 +111,7 @@ form button{width:100%;margin-top:16px}
       <div class="total-row"><span>TOTAL</span><strong id="cartTotal">$0.00</strong></div>
       <div class="checkout">
         <label for="paymentMethod">Forma de pago<select id="paymentMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="otro">Otro</option></select></label>
-        <label for="cashReceived">Recibido (efectivo)<input id="cashReceived" type="number" min="0" step=".01" placeholder="Opcional"></label>
+        <label for="cashReceived">Recibido (efectivo)<input id="cashReceived" type="number" min="0" step=".01" placeholder="Opcional"><small id="changePreview"></small></label>
         <button class="button primary" id="finishSaleButton" type="button">COBRAR Y REGISTRAR VENTA</button>
       </div>
       <p class="message" id="saleMessage" role="status" aria-live="polite"></p>
