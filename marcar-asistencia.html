@@ -75,6 +75,7 @@ const form=$("form");
 const submit=$("submit");
 const message=$("message");
 let currentState=null;
+let stateRefreshRunning=false;
 
 function setBusy(button,label){
  button.disabled=true;
@@ -135,11 +136,17 @@ function renderState(data){
  }
 }
 async function refreshState(){
- showMessage("Consultando tu asistencia…",false);
- const {data,error}=await db.rpc("bd_consultar_asistencia_qr");
- if(error)throw error;
- renderState(data);
- showMessage("",false);
+ if(stateRefreshRunning)return;
+ stateRefreshRunning=true;
+ try{
+  showMessage("Consultando tu asistencia…",false);
+  const {data,error}=await db.rpc("bd_consultar_asistencia_qr");
+  if(error)throw error;
+  renderState(data);
+  showMessage("",false);
+ }finally{
+  stateRefreshRunning=false;
+ }
 }
 async function markAttendance(action){
  const button=$("actionButton");
@@ -161,6 +168,13 @@ async function markAttendance(action){
   button.disabled=false;
  }
 }
+function refreshAttendanceWhenVisible(){
+ if(!currentState||document.visibilityState==="hidden")return;
+ refreshState().catch(error=>showMessage(error.message||"No se pudo actualizar la asistencia.",true));
+}
+document.addEventListener("visibilitychange",refreshAttendanceWhenVisible);
+window.addEventListener("focus",refreshAttendanceWhenVisible);
+window.addEventListener("pageshow",refreshAttendanceWhenVisible);
 $("actionButton").addEventListener("click",async function(){
  const action=this.dataset.action;
  if(!action)return;
