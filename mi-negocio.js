@@ -118,50 +118,48 @@ function renderTableQrLabels(){
   const grid=$("tableQrGrid");
   const status=$("tableQrStatus");
   if(!grid)return;
-  const mesas=[...state.mesas].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}));
+  const mesas=[...state.mesas].filter(m=>m.activa).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}));
   const signature=mesas.map(m=>m.id+"|"+m.codigo+"|"+m.nombre).join("::");
-  if(signature&&signature===tableQrSignature&&grid.querySelectorAll("canvas[data-table-qr]").length===mesas.length)return;
+  if(signature&&signature===tableQrSignature&&grid.querySelectorAll("[data-table-qr]").length===mesas.length)return;
   if(!mesas.length){
     tableQrSignature="";
-    grid.innerHTML='<p>No hay mesas registradas para generar códigos.</p>';
-    if(status)status.textContent="Registra las mesas para preparar sus códigos QR.";
+    grid.innerHTML='<p>No hay mesas activas para generar códigos.</p>';
+    if(status)status.textContent="No hay mesas activas registradas.";
     tableQrGeneration=Promise.resolve();
     return;
   }
   grid.innerHTML=mesas.map(m=>
     '<article class="qr-label">'+
-      '<canvas data-table-qr="'+safe(m.codigo)+'" width="190" height="190" aria-label="Código QR de '+safe(m.nombre)+'"></canvas>'+
+      '<img data-table-qr="'+safe(m.codigo)+'" alt="Código QR de '+safe(m.nombre)+'" width="190" height="190" style="width:190px;height:190px;object-fit:contain" />'+
       '<strong>'+safe(m.nombre)+'</strong>'+
       '<small>'+safe(m.codigo)+'</small>'+
       '<small>ESCANEA PARA VER EL MENÚ</small>'+
     '</article>'
   ).join("");
-  if(!window.QRCode||typeof window.QRCode.toCanvas!=="function"){
-    tableQrSignature="";
-    if(status)status.textContent="No se pudo cargar el generador QR. Recarga el panel.";
-    tableQrGeneration=Promise.reject(new Error("Generador QR no disponible."));
-    tableQrGeneration.catch(()=>{});
-    return;
-  }
   tableQrSignature=signature;
-  if(status)status.textContent="Generando los códigos QR de las mesas…";
+  if(status)status.textContent="Generando "+mesas.length+" códigos QR…";
   tableQrGeneration=Promise.all(mesas.map(m=>{
-    const canvas=Array.from(grid.querySelectorAll("canvas[data-table-qr]"))
-      .find(item=>item.dataset.tableQr===m.codigo);
-    const url=new URL("./index.html",window.location.href);
-    url.searchParams.set("mesa",m.codigo);
-    return window.QRCode.toCanvas(canvas,url.href,{
-      width:190,
-      margin:4,
-      errorCorrectionLevel:"H"
+    const img=Array.from(grid.querySelectorAll("img[data-table-qr]")).find(item=>item.dataset.tableQr===m.codigo);
+    const target=new URL("./index.html",window.location.href);
+    target.searchParams.set("mesa",m.codigo);
+    const qrImage=new URL("https://api.qrserver.com/v1/create-qr-code/");
+    qrImage.searchParams.set("size","500x500");
+    qrImage.searchParams.set("margin","12");
+    qrImage.searchParams.set("ecc","H");
+    qrImage.searchParams.set("data",target.href);
+    return new Promise((resolve,reject)=>{
+      img.onload=()=>resolve();
+      img.onerror=()=>reject(new Error("No se pudo cargar el QR de "+m.nombre+". Comprueba la conexión a internet."));
+      img.src=qrImage.href;
+      if(img.complete&&img.naturalWidth>0)resolve();
     });
-  }));
-  tableQrGeneration.then(()=>{
-    if(status)status.textContent="Los "+mesas.length+" códigos están listos. Cada uno abre el menú de su mesa.";
+  })).then(()=>{
+    if(status)status.textContent="Los "+mesas.length+" códigos QR están listos para escanear e imprimir.";
   }).catch(error=>{
     tableQrSignature="";
     console.error("No se pudieron generar los QR de mesas",error);
-    if(status)status.textContent="Uno o más códigos no pudieron generarse. Recarga el panel.";
+    if(status)status.textContent=error.message||"No se pudieron generar los códigos QR.";
+    throw error;
   });
 }
 function renderTables(){
