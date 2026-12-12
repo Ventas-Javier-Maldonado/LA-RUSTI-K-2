@@ -15,6 +15,7 @@ let state=structuredClone(empty);
 let currentUser=null;
 let busy=false;
 let tableQrGeneration=Promise.resolve();
+let tableQrSignature="";
 
 function msg(text,isError=true){
   const el=$("loginMessage");
@@ -116,7 +117,10 @@ function renderTableQrLabels(){
   const status=$("tableQrStatus");
   if(!grid)return;
   const mesas=[...state.mesas].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}));
+  const signature=mesas.map(m=>m.id+"|"+m.codigo+"|"+m.nombre).join("::");
+  if(signature&&signature===tableQrSignature&&grid.querySelectorAll("canvas[data-table-qr]").length===mesas.length)return;
   if(!mesas.length){
+    tableQrSignature="";
     grid.innerHTML='<p>No hay mesas registradas para generar códigos.</p>';
     if(status)status.textContent="Registra las mesas para preparar sus códigos QR.";
     tableQrGeneration=Promise.resolve();
@@ -136,6 +140,7 @@ function renderTableQrLabels(){
     tableQrGeneration.catch(()=>{});
     return;
   }
+  tableQrSignature=signature;
   if(status)status.textContent="Generando los códigos QR de las mesas…";
   tableQrGeneration=Promise.all(mesas.map(m=>{
     const canvas=Array.from(grid.querySelectorAll("canvas[data-table-qr]"))
@@ -151,6 +156,7 @@ function renderTableQrLabels(){
   tableQrGeneration.then(()=>{
     if(status)status.textContent="Los "+mesas.length+" códigos están listos. Cada uno abre el menú de su mesa.";
   }).catch(error=>{
+    tableQrSignature="";
     console.error("No se pudieron generar los QR de mesas",error);
     if(status)status.textContent="Uno o más códigos no pudieron generarse. Recarga el panel.";
   });
