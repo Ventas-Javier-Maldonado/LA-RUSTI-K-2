@@ -2,24 +2,6 @@ name: Generar APK Android
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "menu-publico.js"
-      - "manifest.webmanifest"
-      - "sw.js"
-      - "barrio-integration.js"
-      - "images/**"
-      - "music/**"
-      - "manifest.webmanifest"
-      - "sw.js"
-      - "www/**"
-      - "package.json"
-      - "capacitor.config.json"
-      - "scripts/**"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
