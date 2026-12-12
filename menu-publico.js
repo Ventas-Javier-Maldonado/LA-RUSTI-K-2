@@ -22,6 +22,8 @@ let promotions=[];
 let business=null;
 let currentTrackingToken=null;
 let orderAttemptKey=null;
+let catalogSyncChannel=null;
+let catalogRefreshTimer=null;
 let submitting=false;
 function createUuid(){
   if(window.crypto?.randomUUID)return window.crypto.randomUUID();
@@ -512,6 +514,38 @@ function closeDish(){
   document.body.style.overflow="";
   activeDish=null;
 }
+function scheduleCatalogRefresh(){
+  if(document.visibilityState==="hidden")return;
+  if(catalogRefreshTimer)window.clearTimeout(catalogRefreshTimer);
+  catalogRefreshTimer=window.setTimeout(()=>{
+    catalogRefreshTimer=null;
+    loadPublicMenu().catch(error=>console.error("No se pudo sincronizar el menú",error));
+  },450);
+}
+function registerCatalogSync(){
+  if(!db||typeof db.channel!=="function")return;
+  catalogSyncChannel=db.channel("rustik-catalogo-sync")
+    .on("postgres_changes",{
+      event:"UPDATE",
+      schema:"public",
+      table:"bd_catalogo_revision"
+    },()=>{
+      scheduleCatalogRefresh();
+    })
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED"){
+        console.info("Sincronización del catálogo conectada.");
+        scheduleCatalogRefresh();
+      }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Sincronización del catálogo temporalmente desconectada:",status);
+      }
+    });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible")scheduleCatalogRefresh();
+  });
+  window.addEventListener("focus",scheduleCatalogRefresh);
+  window.addEventListener("pageshow",scheduleCatalogRefresh);
+}
 function registerServiceWorker(){
   if("serviceWorker" in navigator){
     window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("No se pudo registrar el modo sin conexión",error)));
@@ -586,6 +620,7 @@ async function start(){
   changeOrderType();
   updateCart();
   registerServiceWorker();
+  registerCatalogSync();
   try{
     await loadPublicMenu();
     const tracking=new URLSearchParams(window.location.search).get("seguimiento");
