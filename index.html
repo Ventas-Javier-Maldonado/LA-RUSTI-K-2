@@ -1329,6 +1329,13 @@ main{
   .dish-info{padding:18px}
 }
 
+.table-qr-notice {
+  display: block;
+  margin-top: 7px;
+  color: #f2c300;
+  font-size: 12px;
+  line-height: 1.4;
+}
 </style>
 </head>
 
@@ -1717,6 +1724,7 @@ main{
           maxlength="30"
           placeholder="Ej. 8"
         >
+        <small id="tableQrNotice" class="table-qr-notice hidden"></small>
 
       </div>
 
@@ -1852,6 +1860,6 @@ main{
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./menu-publico.js?v=20261211-16"></script>
+<script src="./menu-publico.js?v=20261211-17"></script>
 </body>
 </html>
