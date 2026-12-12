@@ -10,6 +10,7 @@ const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 const state={employees:[],roles:[],permissions:[],rolePermissions:[],assignments:[],attendance:[]};
 let currentUser=null;
 let selectedRoleId="";
+let attendanceRealtimeChannel=null;
 function message(text,isError){
   $("pageMessage").textContent=text||"";
   $("pageMessage").classList.toggle("error",!!isError);
@@ -49,6 +50,7 @@ async function openPanel(user){
   $("workspace").hidden=false;
   $("userEmail").textContent=user.email||"Cuenta Propietario";
   await loadData();
+  subscribeAttendanceRealtime();
 }
 async function loadData(){
   const [employees,roles,permissions,rolePermissions,assignments]=await Promise.all([
@@ -348,6 +350,31 @@ async function refreshAttendance(){
   renderAttendance();
   $("countAttendance").textContent=state.attendance.filter(a=>a.fecha_local===todayLocal()&&a.entrada_at).length;
 }
+function subscribeAttendanceRealtime(){
+  if(attendanceRealtimeChannel){
+    db.removeChannel(attendanceRealtimeChannel);
+    attendanceRealtimeChannel=null;
+  }
+  attendanceRealtimeChannel=db.channel("rustik-asistencia-admin")
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"bd_asistencias"
+    },()=>{
+      refreshAttendance().catch(fail);
+    })
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED"){
+        console.info("Sincronización de asistencia conectada.");
+      }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Sincronización de asistencia temporalmente desconectada:",status);
+      }
+    });
+}
+function refreshAttendanceWhenVisible(){
+  if(!currentUser||document.visibilityState==="hidden")return;
+  refreshAttendance().catch(fail);
+}
 function bindEvents(){
   $("loginForm").addEventListener("submit",async event=>{
     event.preventDefault();
@@ -363,6 +390,8 @@ function bindEvents(){
     }finally{button.disabled=false;button.textContent="ENTRAR";}
   });
   $("printAttendanceQr").addEventListener("click",printAttendanceQr);
+  window.addEventListener("focus",refreshAttendanceWhenVisible);
+  document.addEventListener("visibilitychange",refreshAttendanceWhenVisible);
   $("logoutButton").addEventListener("click",async()=>{
     try{
       const {data:activeSession,error:sessionError}=await db.from("bd_sesiones_operativas").select("id").eq("usuario_id",currentUser.id).eq("estado","abierta").maybeSingle();
@@ -371,6 +400,7 @@ function bindEvents(){
         const {error:closeError}=await db.rpc("bd_cerrar_sesion_operativa",{p_sesion_id:activeSession.id,p_observaciones:"Cierre automático al salir del panel de empleados"});
         if(closeError)throw closeError;
       }
+      if(attendanceRealtimeChannel){await db.removeChannel(attendanceRealtimeChannel);attendanceRealtimeChannel=null;}
       await db.auth.signOut();
       currentUser=null;
       $("workspace").hidden=true;
