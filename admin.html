@@ -93,6 +93,141 @@
 
 .delivery-assignment{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:11px}
 .delivery-assignment select{min-width:180px;max-width:100%;min-height:36px;border:1px solid var(--line);border-radius:7px;background:#0b1720;color:#fff;padding:6px 9px}
+
+/* Ajuste móvil: administración completa sin desplazamiento lateral de página */
+@media(max-width:700px){
+  html,body{
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+  }
+  .admin-frame,
+  .admin-content,
+  .layout,
+  .content,
+  .view{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+  }
+  .bd-main-sidebar{
+    width:100%;
+    min-width:0;
+  }
+  .bd-main-links{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+    overflow:visible;
+  }
+  .bd-main-links a{
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .bd-main-bottom{
+    width:100%;
+  }
+  .topin{
+    width:100%;
+    min-width:0;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .brand{
+    min-width:0;
+  }
+  .top-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+  }
+  .top-actions .btn{
+    min-width:0;
+    white-space:normal;
+    text-align:center;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    padding:10px;
+    gap:12px;
+  }
+  .side{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+    min-width:0;
+    overflow:visible;
+  }
+  .side button{
+    width:100%;
+    min-width:0;
+    white-space:normal;
+    text-align:left;
+    gap:6px;
+  }
+  .content{
+    overflow:visible;
+  }
+  .heading,
+  .panel,
+  .stats,
+  .grid2,
+  .grid3,
+  .formgrid,
+  .toolbar,
+  .product-list,
+  .menu-admin-sections{
+    min-width:0;
+    max-width:100%;
+  }
+  .toolbar input{
+    min-width:0;
+    width:100%;
+    flex-basis:100%;
+  }
+  .toolbar select{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    flex:1 1 140px;
+  }
+  .recipe-line{
+    grid-template-columns:minmax(0,1fr) 64px 64px 36px;
+    gap:5px;
+  }
+  .tablewrap{
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+  }
+  .menu-admin-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .menu-admin-card{
+    min-width:0;
+  }
+  .product-editor{
+    width:100%;
+    max-width:100%;
+  }
+}
+@media(max-width:380px){
+  .top-actions{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .bd-main-links,
+  .side{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .recipe-line{
+    grid-template-columns:minmax(0,1fr) 58px 58px 32px;
+    gap:4px;
+  }
+}
+
 </style>
 </head>
 <body>
