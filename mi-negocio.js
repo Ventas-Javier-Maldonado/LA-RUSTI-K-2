@@ -14,6 +14,7 @@ const empty={employees:[],history:[],tables:[],accountDetails:[],articles:[],inv
 let state=structuredClone(empty);
 let currentUser=null;
 let busy=false;
+let tableQrGeneration=Promise.resolve();
 
 function msg(text,isError=true){
   const el=$("loginMessage");
@@ -110,15 +111,70 @@ function renderHistory(){
   const rows=state.history.filter(h=>(!f||h.type===f)&&[h.date,h.type,h.action,h.detail,h.who].join(" ").toLowerCase().includes(q));
   $("historyRows").innerHTML=rows.map(h=>'<tr><td>'+safe(h.date)+'</td><td>'+safe(h.type)+'</td><td>'+safe(h.action)+'</td><td>'+safe(h.who)+'</td><td>'+safe(h.detail)+'</td></tr>').join("")||'<tr><td colspan="5">No hay movimientos registrados.</td></tr>';
 }
+function renderTableQrLabels(){
+  const grid=$("tableQrGrid");
+  const status=$("tableQrStatus");
+  if(!grid)return;
+  const mesas=[...state.mesas].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}));
+  if(!mesas.length){
+    grid.innerHTML='<p>No hay mesas registradas para generar códigos.</p>';
+    if(status)status.textContent="Registra las mesas para preparar sus códigos QR.";
+    tableQrGeneration=Promise.resolve();
+    return;
+  }
+  grid.innerHTML=mesas.map(m=>
+    '<article class="qr-label">'+
+      '<canvas data-table-qr="'+safe(m.codigo)+'" width="190" height="190" aria-label="Código QR de '+safe(m.nombre)+'"></canvas>'+
+      '<strong>'+safe(m.nombre)+'</strong>'+
+      '<small>'+safe(m.codigo)+'</small>'+
+      '<small>ESCANEA PARA VER EL MENÚ</small>'+
+    '</article>'
+  ).join("");
+  if(!window.QRCode||typeof window.QRCode.toCanvas!=="function"){
+    if(status)status.textContent="No se pudo cargar el generador QR. Recarga el panel.";
+    tableQrGeneration=Promise.reject(new Error("Generador QR no disponible."));
+    tableQrGeneration.catch(()=>{});
+    return;
+  }
+  if(status)status.textContent="Generando los códigos QR de las mesas…";
+  tableQrGeneration=Promise.all(mesas.map(m=>{
+    const canvas=Array.from(grid.querySelectorAll("canvas[data-table-qr]"))
+      .find(item=>item.dataset.tableQr===m.codigo);
+    const url=new URL("./index.html",window.location.href);
+    url.searchParams.set("mesa",m.codigo);
+    return window.QRCode.toCanvas(canvas,url.href,{
+      width:190,
+      margin:4,
+      errorCorrectionLevel:"H"
+    });
+  }));
+  tableQrGeneration.then(()=>{
+    if(status)status.textContent="Los "+mesas.length+" códigos están listos. Cada uno abre el menú de su mesa.";
+  }).catch(error=>{
+    console.error("No se pudieron generar los QR de mesas",error);
+    if(status)status.textContent="Uno o más códigos no pudieron generarse. Recarga el panel.";
+  });
+}
 function renderTables(){
   const q=$("tableSearch").value.toLowerCase();
   const open=state.tables.filter(t=>t.estado==="abierta");
   $("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer+" "+t.employeeName).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer)+'</td><td>'+safe(t.employeeName)+'</td><td>'+safe(stamp(t.opened))+'</td><td>'+money(t.total)+'</td><td><span class="data-status">Abierta</span></td><td><button class="small-action" data-account-open="'+safe(t.id)+'">Ver cuenta / consumo</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';
   $("mesaRows").innerHTML=state.mesas.map(m=>'<tr><td>'+safe(m.nombre)+'</td><td>'+safe(m.codigo)+'</td><td>'+(m.capacidad||"—")+'</td><td><span class="data-status '+(m.activa?"done":"cancelled")+'">'+(m.activa?"Activa":"Inactiva")+'</span></td><td>'+(m.estado==="ocupada"?"En servicio":m.estado==="reservada"?"Reservada":"Disponible")+'</td><td>'+(m.estado==="ocupada"?"Cuenta abierta":'<button class="small-action" data-mesa-toggle="'+safe(m.id)+'">'+(m.activa?"Desactivar":"Activar")+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6">Aún no hay mesas registradas.</td></tr>';
+  const mesaSelect=$("tableSelect");
+  if(mesaSelect){
+    const selected=mesaSelect.value;
+    const available=state.mesas.filter(m=>m.activa&&m.estado==="disponible")
+      .sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}));
+    mesaSelect.innerHTML='<option value="">Selecciona una mesa disponible</option>'+
+      available.map(m=>'<option value="'+safe(m.nombre)+'">'+safe(m.nombre)+'</option>').join("");
+    if(available.some(m=>m.nombre===selected))mesaSelect.value=selected;
+  }
   $("tableOpenCount").textContent=open.length;
   $("tableOpenTotal").textContent=money(open.reduce((sum,t)=>sum+Number(t.total||0),0));
+  renderTableQrLabels();
   renderAccountWorkspace();
 }
+
 function renderAccountWorkspace(){
   const panel=$("accountWorkspace");
   const account=state.tables.find(t=>t.id===state.selectedAccountId&&t.estado==="abierta");
@@ -357,22 +413,25 @@ function bindEvents(){
   $("historySearch").addEventListener("input",renderHistory);
   $("historyFilter").addEventListener("change",renderHistory);
   $("tableSearch").addEventListener("input",renderTables);
+  $("printTableQrs").addEventListener("click",async()=>{
+    try{
+      await tableQrGeneration;
+      document.body.classList.add("print-qr");
+      const cleanup=()=>document.body.classList.remove("print-qr");
+      window.addEventListener("afterprint",cleanup,{once:true});
+      window.print();
+      window.setTimeout(cleanup,1500);
+    }catch(error){
+      sessionMsg("No fue posible preparar los códigos QR. Recarga el panel.",true);
+    }
+  });
   $("tableForm").addEventListener("submit",async e=>{
     e.preventDefault();const form=e.currentTarget;const unlock=lockForm(form);if(!unlock)return;const v=Object.fromEntries(new FormData(form));
     try{
-
-      const label=requireText(v.table,"mesa o referencia");
-      const code="M-"+label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35);
-      const branchId=selectedBranch();
-      let mesa=state.mesas.find(m=>m.codigo===code);
-      if(!mesa){
-        const capacity=v.capacity?Number(v.capacity):null;
-        if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1))throw new Error("La capacidad debe ser un número entero mayor que cero.");
-        const {data,error}=await db.from("bd_mesas").insert({sucursal_id:branchId,codigo:code,nombre:label,capacidad:capacity,estado:"disponible",activa:true}).select("id,codigo,nombre,estado,activa,capacidad,sucursal_id").single();
-        if(error)throw error;
-        mesa=data;
-      }else if(!mesa.activa)throw new Error("Esta mesa está inactiva. Actívala antes de abrir una cuenta.");
-      else if(mesa.estado!=="disponible")throw new Error("Esa mesa ya está ocupada o reservada.");
+      const label=requireText(v.table,"mesa");
+      const mesa=state.mesas.find(m=>m.nombre===label);
+      if(!mesa||!mesa.activa)throw new Error("Selecciona una mesa activa.");
+      if(mesa.estado!=="disponible")throw new Error("Esta mesa ya está ocupada o reservada.");
       const id=await rpc("bd_abrir_cuenta_panel",{p_mesa_id:mesa.id,p_nombre:(v.customer.trim()||label),p_total:0,p_responsable_empleado_id:v.employee||null});
       form.reset();await refresh();show("tables");openAccountWorkspace(id);
     }catch(error){fail(error)}finally{unlock()}
