@@ -26,6 +26,9 @@ button.secondary{margin-top:10px;background:#172a37;color:#f5f7fa;border:1px sol
 .result .employee{margin-top:5px}
 .message{min-height:22px;color:#ffb6a8;font-size:14px;margin-top:12px}
 .hidden{display:none!important}
+#form,#attendancePanel{visibility:hidden}
+body.ready #form,body.ready #attendancePanel{visibility:visible}
+.back-menu{display:block;margin-top:12px;padding:11px;border:1px solid #344a5b;border-radius:9px;color:#e8b84b;text-align:center;text-decoration:none;font-size:14px}
 .status-note{margin:12px 0 0;color:#bdc9d2;font-size:13px;line-height:1.5;text-align:center}
 @media(max-width:480px){body{padding:14px}.card{padding:23px}.card h1{font-size:27px}}
 </style>
@@ -56,6 +59,7 @@ button.secondary{margin-top:10px;background:#172a37;color:#f5f7fa;border:1px sol
 <button id="logoutButton" class="secondary" type="button">CERRAR SESIÓN</button>
 </section>
 
+<a class="back-menu" href="./mi-negocio.html">VOLVER AL MENÚ PRINCIPAL</a>
 <p id="message" class="message" role="status" aria-live="polite"></p>
 </main>
 <script>
@@ -93,10 +97,12 @@ function formatDate(value){
  }):"";
 }
 function showPanel(){
+ document.body.classList.add("ready");
  form.classList.add("hidden");
  $("attendancePanel").classList.remove("hidden");
 }
 function showLogin(){
+ document.body.classList.add("ready");
  $("attendancePanel").classList.add("hidden");
  form.classList.remove("hidden");
  $("password").value="";
