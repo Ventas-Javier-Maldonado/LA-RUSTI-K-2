@@ -11,10 +11,11 @@
 <link rel="stylesheet" href="./mi-negocio.css?v=20261211-empleados">
 <link rel="stylesheet" href="./empleados.css?v=20261211-nav2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script defer src="./empleados.js?v=20261211-empleados"></script>
 </head>
 <body>
-<section class="login-screen" id="loginScreen">
+<section class="login-screen" id="loginScreen" hidden>
   <div class="login-card">
     <div class="brand-mark">RK</div>
     <p class="eyebrow">LA RUSTI-K BURGER 2</p>
@@ -134,7 +135,14 @@
     </section>
 
     <section class="employee-tab-panel" id="attendanceTab" hidden>
-      <div class="section-heading"><div><p class="eyebrow">CONTROL DE JORNADA</p><h2>Historial de asistencia</h2><p class="screen-description">El empleado registra su entrada al comenzar y pulsa “Terminar turno” al salir. Abrir la aplicación o navegar por ella no modifica la asistencia.</p></div><a class="button button-primary" href="./asistencia.html" target="_blank" rel="noopener">ABRIR CHECADOR</a></div>
+      <div class="data-panel attendance-qr-panel">
+        <div class="data-panel-head"><div><h3>QR general de asistencia</h3><p>Un solo código para todo el personal. También puedes mostrarlo desde esta computadora cuando no tengan el impreso.</p></div></div>
+        <div class="attendance-qr-content">
+          <canvas id="attendanceQr" width="240" height="240" aria-label="Código QR general de asistencia"></canvas>
+          <div class="attendance-qr-actions"><p id="attendanceQrStatus" class="screen-description">Preparando código QR…</p><a class="button button-quiet" id="attendanceQrLink" href="./asistencia.html" target="_blank" rel="noopener">ABRIR CHECADOR</a><button class="button button-primary" id="printAttendanceQr" type="button" onclick="printAttendanceQr()">IMPRIMIR QR</button></div>
+        </div>
+      </div>
+      <div class="section-heading"><div><p class="eyebrow">CONTROL DE JORNADA</p><h2>Historial de asistencia</h2><p class="screen-description">El empleado registra su entrada al comenzar y pulsa “Terminar turno” al salir. Abrir la aplicación o navegar por ella no modifica la asistencia.</p></div></div>
       <div class="data-panel">
         <div class="data-panel-head"><div><h3>Filtrar registros</h3><p>Consulta por empleado y periodo.</p></div></div>
         <div class="data-filters attendance-filters">
