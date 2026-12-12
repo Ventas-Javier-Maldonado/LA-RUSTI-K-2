@@ -25,6 +25,7 @@ let orderAttemptKey=null;
 let catalogSyncChannel=null;
 let catalogRefreshTimer=null;
 let submitting=false;
+let qrMesa="";
 function createUuid(){
   if(window.crypto?.randomUUID)return window.crypto.randomUUID();
   const bytes=new Uint8Array(16);
@@ -333,6 +334,23 @@ function backdropClose(event){
 function scrollToMenu(){
   $("menu").scrollIntoView({behavior:"smooth",block:"start"});
 }
+function applyTableFromQr(){
+  const code=(new URLSearchParams(window.location.search).get("mesa")||"").trim().toUpperCase();
+  const match=code.match(/^M-MESA-(10|[1-9])$/);
+  if(!match)return;
+  qrMesa="Mesa "+match[1];
+  const input=$("tableNumber");
+  if(input){
+    input.value=qrMesa;
+    input.readOnly=true;
+    input.setAttribute("aria-readonly","true");
+  }
+  const notice=$("tableQrNotice");
+  if(notice){
+    notice.textContent="Código de mesa confirmado: "+qrMesa+". Estás viendo el menú de esta mesa.";
+    notice.classList.remove("hidden");
+  }
+}
 function getOrderType(){
   return document.querySelector('input[name="orderType"]:checked')?.value||"restaurant";
 }
@@ -342,6 +360,8 @@ function changeOrderType(){
   $("addressField").classList.toggle("hidden",type!=="delivery");
   $("phoneField").classList.toggle("hidden",type==="restaurant");
   $("tableNumber").required=type==="restaurant";
+  $("tableNumber").readOnly=!!qrMesa;
+  if(qrMesa)$("tableNumber").value=qrMesa;
   $("address").required=type==="delivery";
   $("phone").required=type!=="restaurant";
 }
@@ -424,7 +444,7 @@ async function sendWhatsApp(){
     cart=[];
     orderAttemptKey=null;
     $("customerName").value="";
-    $("tableNumber").value="";
+    $("tableNumber").value=qrMesa;
     $("address").value="";
     $("phone").value="";
     $("payment").value="";
@@ -617,6 +637,7 @@ window.sendWhatsApp=sendWhatsApp;
 window.trackOrder=trackOrder;
 async function start(){
   bindEvents();
+  applyTableFromQr();
   changeOrderType();
   updateCart();
   registerServiceWorker();
