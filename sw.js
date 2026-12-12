@@ -1,4 +1,4 @@
-const CACHE_NAME = "rustik-food-v26";
+const CACHE_NAME = "rustik-food-v27";
 
 const FILES_TO_CACHE = [
   "./",
@@ -85,6 +85,7 @@ self.addEventListener("fetch", event => {
     "mi-negocio.html",
     "empleados.html",
     "asistencia.html",
+    "marcar-asistencia.html",
     "activar-cuenta.html",
     "caja.html"
   ].includes(pageName)) return;
