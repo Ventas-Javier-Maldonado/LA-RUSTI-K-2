@@ -111,6 +111,25 @@ function renderFood(){
     items:visibleProducts.filter(product=>product.categoria_id===category.id)
       .sort((a,b)=>(a.orden||0)-(b.orden||0)||a.nombre.localeCompare(b.nombre,"es"))
   })).filter(group=>group.items.length);
+  const categoryOrder=[
+    "burgers",
+    "extras",
+    "snacks",
+    "desserts",
+    "specials",
+    "smoothies",
+    "frappes",
+    "malteadas",
+    "coffee",
+    "tes",
+    "sodas",
+    "meats"
+  ];
+  grouped.sort((a,b)=>{
+    const aOrder=categoryOrder.indexOf(String(a.category.codigo||"").toLowerCase());
+    const bOrder=categoryOrder.indexOf(String(b.category.codigo||"").toLowerCase());
+    return (aOrder<0?categoryOrder.length:aOrder)-(bOrder<0?categoryOrder.length:bOrder);
+  });
   if(!grouped.length){
     root.innerHTML='<div class="catalog-loading">El menú se está actualizando. Vuelve a consultar en unos momentos.</div>';
     return;
