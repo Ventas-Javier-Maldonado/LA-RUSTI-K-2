@@ -16,6 +16,8 @@ let currentUser=null;
 let busy=false;
 let tableQrGeneration=Promise.resolve();
 let tableQrSignature="";
+let tableRealtimeChannel=null;
+let tableRefreshTimer=null;
 
 function msg(text,isError=true){
   const el=$("loginMessage");
@@ -264,6 +266,31 @@ function show(view){
   document.querySelectorAll(".sidebar [data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   window.scrollTo({top:0,behavior:"smooth"});
 }
+function scheduleTablesRealtimeRefresh(){
+  if(!currentUser||document.visibilityState==="hidden")return;
+  if(tableRefreshTimer)window.clearTimeout(tableRefreshTimer);
+  tableRefreshTimer=window.setTimeout(()=>{
+    tableRefreshTimer=null;
+    refresh().catch(fail);
+  },350);
+}
+async function subscribeTablesRealtime(){
+  if(tableRealtimeChannel){
+    await db.removeChannel(tableRealtimeChannel);
+    tableRealtimeChannel=null;
+  }
+  tableRealtimeChannel=db.channel("rustik-mesas-cuentas-sync")
+    .on("postgres_changes",{event:"*",schema:"public",table:"bd_mesas"},scheduleTablesRealtimeRefresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"bd_cuentas"},scheduleTablesRealtimeRefresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"bd_cuenta_detalles"},scheduleTablesRealtimeRefresh)
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED"){
+        console.info("Sincronización de mesas y cuentas conectada.");
+      }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Sincronización de mesas temporalmente desconectada:",status);
+      }
+    });
+}
 async function openAuthenticatedPanel(user){
   const {data:role,error}=await db.from("bd_usuario_roles").select("id").eq("usuario_id",user.id).eq("rol_id",OWNER_ROLE_ID).eq("activo",true).maybeSingle();
   if(error) throw error;
@@ -275,6 +302,7 @@ async function openAuthenticatedPanel(user){
   $("userRole").textContent="Propietario";
   try{
     await loadData();
+    await subscribeTablesRealtime();
     const requestedView=new URLSearchParams(window.location.search).get("view");
     const allowedViews=["home","history","tables","inventory","cashboxes","cashsales"];
     show(allowedViews.includes(requestedView)?requestedView:"home");
@@ -341,6 +369,8 @@ function bindEvents(){
   });
   $("logoutButton").addEventListener("click",async()=>{
     try{
+      if(tableRealtimeChannel){await db.removeChannel(tableRealtimeChannel);tableRealtimeChannel=null;}
+      if(tableRefreshTimer){window.clearTimeout(tableRefreshTimer);tableRefreshTimer=null;}
       await db.auth.signOut();
       currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("");
     }catch(error){fail(error)}
