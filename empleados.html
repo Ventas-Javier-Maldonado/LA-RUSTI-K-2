@@ -9,10 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./mi-negocio.css?v=20261211-empleados">
-<link rel="stylesheet" href="./empleados.css?v=20261211-qr2">
+<link rel="stylesheet" href="./empleados.css?v=20261211-qr3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js';"></script>
-<script defer src="./empleados.js?v=20261211-qr2"></script>
+
+<script defer src="./empleados.js?v=20261211-qr3"></script>
 </head>
 <body>
 <section class="login-screen" id="loginScreen" hidden>
@@ -138,7 +138,7 @@
       <div class="data-panel attendance-qr-panel">
         <div class="data-panel-head"><div><h3>QR general de asistencia</h3><p>Un solo código para todo el personal. También puedes mostrarlo desde esta computadora cuando no tengan el impreso.</p></div></div>
         <div class="attendance-qr-content">
-          <img id="attendanceQr" alt="Código QR general de asistencia" width="320" height="320">
+          <img id="attendanceQr" src="./images/Captura%20de%20pantalla%202026-12-11%20210146.png" alt="Código QR general de asistencia" width="320" height="320">
           <div class="attendance-qr-actions"><p id="attendanceQrStatus" class="screen-description">Preparando código QR…</p><a class="button button-quiet" id="attendanceQrLink" href="./marcar-asistencia.html" target="_blank" rel="noopener">ABRIR CHECADOR</a><button class="button button-primary" id="printAttendanceQr" type="button">IMPRIMIR QR</button></div>
         </div>
       </div>
