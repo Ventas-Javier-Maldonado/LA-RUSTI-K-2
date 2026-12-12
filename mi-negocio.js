@@ -137,6 +137,7 @@ function renderTableQrLabels(){
     '</article>'
   ).join("");
   if(!window.QRCode||typeof window.QRCode.toCanvas!=="function"){
+    tableQrSignature="";
     if(status)status.textContent="No se pudo cargar el generador QR. Recarga el panel.";
     tableQrGeneration=Promise.reject(new Error("Generador QR no disponible."));
     tableQrGeneration.catch(()=>{});
@@ -167,7 +168,8 @@ function renderTables(){
   const q=$("tableSearch").value.toLowerCase();
   const open=state.tables.filter(t=>t.estado==="abierta");
   $("tableRows").innerHTML=open.filter(t=>(t.table+" "+t.customer+" "+t.employeeName).toLowerCase().includes(q)).map(t=>'<tr><td>'+safe(t.table)+'</td><td>'+safe(t.customer)+'</td><td>'+safe(t.employeeName)+'</td><td>'+safe(stamp(t.opened))+'</td><td>'+money(t.total)+'</td><td><span class="data-status">Abierta</span></td><td><button class="small-action" data-account-open="'+safe(t.id)+'">Ver cuenta / consumo</button></td></tr>').join("")||'<tr><td colspan="7">No hay cuentas abiertas.</td></tr>';
-  $("mesaRows").innerHTML=state.mesas.map(m=>'<tr><td>'+safe(m.nombre)+'</td><td>'+safe(m.codigo)+'</td><td>'+(m.capacidad||"—")+'</td><td><span class="data-status '+(m.activa?"done":"cancelled")+'">'+(m.activa?"Activa":"Inactiva")+'</span></td><td>'+(m.estado==="ocupada"?"En servicio":m.estado==="reservada"?"Reservada":"Disponible")+'</td><td>'+(m.estado==="ocupada"?"Cuenta abierta":'<button class="small-action" data-mesa-toggle="'+safe(m.id)+'">'+(m.activa?"Desactivar":"Activar")+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6">Aún no hay mesas registradas.</td></tr>';
+  const orderedMesas=[...state.mesas].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{numeric:true}));
+  $("mesaRows").innerHTML=orderedMesas.map(m=>'<tr><td>'+safe(m.nombre)+'</td><td>'+safe(m.codigo)+'</td><td>'+(m.capacidad||"—")+'</td><td><span class="data-status '+(m.activa?"done":"cancelled")+'">'+(m.activa?"Activa":"Inactiva")+'</span></td><td>'+(m.estado==="ocupada"?"En servicio":m.estado==="reservada"?"Reservada":"Disponible")+'</td><td>'+(m.estado==="ocupada"?"Cuenta abierta":'<button class="small-action" data-mesa-toggle="'+safe(m.id)+'">'+(m.activa?"Desactivar":"Activar")+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6">Aún no hay mesas registradas.</td></tr>';
   const mesaSelect=$("tableSelect");
   if(mesaSelect){
     const selected=mesaSelect.value;
