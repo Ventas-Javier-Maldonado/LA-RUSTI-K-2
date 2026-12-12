@@ -180,31 +180,34 @@ function renderAttendance(){
 
 let attendanceQrReady=false;
 function renderAttendanceQr(){
-  const canvas=$("attendanceQr");
-  if(!canvas||attendanceQrReady)return;
+  const qrImage=$("attendanceQr");
+  if(!qrImage||attendanceQrReady)return;
   const status=$("attendanceQrStatus");
-  const url=new URL("./asistencia.html",window.location.href);
+  const url=new URL("./marcar-asistencia.html",window.location.href);
   url.searchParams.set("v","20261211-shift-v2");
   $("attendanceQrLink").href=url.href;
-  if(!window.QRCode||typeof QRCode.toCanvas!=="function"){
-    status.textContent="No se pudo cargar el generador del QR. Recarga la página.";
+  if(!window.QRCode||typeof window.QRCode.toDataURL!=="function"){
+    status.textContent="No se pudo cargar el generador del QR. Revisa tu conexión y recarga.";
     return;
   }
   status.textContent="Generando código QR…";
-  QRCode.toCanvas(canvas,url.href,{width:240,margin:3,errorCorrectionLevel:"H"})
-    .then(()=>{attendanceQrReady=true;status.textContent="Este es el QR general de asistencia para todo el personal.";})
+  window.QRCode.toDataURL(url.href,{width:320,margin:3,errorCorrectionLevel:"M"})
+    .then(dataUrl=>{
+      qrImage.src=dataUrl;
+      attendanceQrReady=true;
+      status.textContent="QR listo. Es el mismo código para todo el personal.";
+    })
     .catch(error=>{console.error("QR asistencia",error);status.textContent="No se pudo generar el QR. Recarga la página.";});
 }
 function printAttendanceQr(){
-  const canvas=$("attendanceQr");
-  if(!canvas||!attendanceQrReady){$("attendanceQrStatus").textContent="Espera a que termine de generarse el QR.";return;}
+  const qrImage=$("attendanceQr");
+  if(!qrImage||!attendanceQrReady||!qrImage.src){$("attendanceQrStatus").textContent="Espera a que termine de generarse el QR.";return;}
   const printWindow=window.open("","_blank","width=520,height=680");
   if(!printWindow){$("attendanceQrStatus").textContent="Permite las ventanas emergentes para imprimir.";return;}
-  const image=canvas.toDataURL("image/png");
+  const image=qrImage.src;
   printWindow.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>QR de asistencia · LA RUSTI-K</title><style>body{margin:0;padding:35px;font-family:Arial,sans-serif;text-align:center;color:#111}main{max-width:420px;margin:auto;padding:25px;border:2px solid #111;border-radius:14px}img{display:block;width:260px;height:260px;margin:20px auto}h1{font-size:24px}p{line-height:1.5}@media print{body{padding:0}main{border:0}}</style></head><body><main><strong>LA RUSTI-K BURGER 2</strong><h1>ASISTENCIA DEL PERSONAL</h1><p>Escanea este código QR para abrir el checador.</p><img src="'+image+'"><small>Un solo QR para todo el personal</small></main><script>window.onload=()=>window.print()<\/script></body></html>');
   printWindow.document.close();
 }
-
 function showTab(tab){
   ["directory","access","attendance"].forEach(name=>{
     $(name+"Tab").hidden=name!==tab;
