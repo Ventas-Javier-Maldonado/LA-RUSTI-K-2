@@ -283,7 +283,7 @@ function bindEvents(){
       currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("");
     }catch(error){fail(error)}
   });
-  const attendanceUrl=new URL("./asistencia.html",window.location.href);
+  const attendanceUrl=new URL("./marcar-asistencia.html",window.location.href);
   attendanceUrl.searchParams.set("v","20261211-shift-v2");
   $("attendanceLink").href=attendanceUrl.href;
   const attendancePanel=$("attendanceQrPanel");
