@@ -88,8 +88,8 @@ body:before{
   background:#050a0f;
 
   transition:
-    height .38s ease,
-    box-shadow .38s ease;
+    height .18s ease,
+    box-shadow .18s ease;
 }
 
 .site-header:before{
@@ -109,7 +109,11 @@ body:before{
       rgba(3,8,12,.75),
       transparent 50%,
       rgba(3,8,12,.35)
-    );
+    ),
+    url("./images/fondo-rustik.jpg");
+
+  background-size:cover;
+  background-position:center 45%;
 
   transform:scale(1.01);
 }
@@ -132,7 +136,7 @@ body:before{
 
   padding:20px;
 
-  transition:.38s ease;
+  transition:padding .18s ease;
 }
 
 .logo{
@@ -143,7 +147,7 @@ body:before{
 
   filter:drop-shadow(0 8px 18px rgba(0,0,0,.75));
 
-  transition:.38s ease;
+  transition:width .18s ease,max-height .18s ease;
 }
 
 .brand-fallback{
@@ -173,7 +177,7 @@ body:before{
 
   text-shadow:3px 3px 0 #111;
 
-  transition:.38s ease;
+  transition:margin .18s ease,font-size .18s ease;
 }
 
 .header-actions{
@@ -185,7 +189,7 @@ body:before{
   display:flex;
   gap:9px;
 
-  transition:.38s ease;
+  transition:bottom .18s ease,right .18s ease,transform .18s ease;
 }
 
 .site-header.scrolled .header-inner{
@@ -1387,16 +1391,6 @@ main{
         Ver menú
       </button>
 
-
-      <a
-        id="adminAccessLink"
-        class="btn btn-dark"
-        href="./admin.html"
-        aria-label="Acceso administración"
-        style="text-decoration:none"
-      >
-        Administración
-      </a>
 
       <button
         class="btn btn-blue hidden"
