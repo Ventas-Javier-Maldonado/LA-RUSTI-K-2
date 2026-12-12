@@ -38,6 +38,11 @@ h1{margin:9px 0;font-size:32px;font-weight:600}
 <script>
 (function(){
   "use strict";
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("v")==="20261211-shift-v2"){
+    window.location.replace("./marcar-asistencia.html"+window.location.search);
+    return;
+  }
   const image=document.getElementById("attendanceQr");
   const status=document.getElementById("qrStatus");
   const url=new URL("./marcar-asistencia.html",window.location.href);
