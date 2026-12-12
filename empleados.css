@@ -445,3 +445,39 @@ body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+
+/* QR general dentro del apartado de asistencia */
+.attendance-qr-content {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.attendance-qr-content canvas {
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+}
+.attendance-qr-actions {
+  display: grid;
+  gap: 10px;
+  min-width: 210px;
+  max-width: 380px;
+}
+.attendance-qr-actions .button {
+  width: fit-content;
+}
+@media (max-width: 600px) {
+  .attendance-qr-content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .attendance-qr-actions {
+    width: 100%;
+    max-width: none;
+  }
+}
