@@ -355,6 +355,7 @@ function bindEvents(){
       loginMessage(error.message||"No se pudo iniciar sesión.",true);
     }finally{button.disabled=false;button.textContent="ENTRAR";}
   });
+  $("printAttendanceQr").addEventListener("click",printAttendanceQr);
   $("logoutButton").addEventListener("click",async()=>{
     try{
       const {data:activeSession,error:sessionError}=await db.from("bd_sesiones_operativas").select("id").eq("usuario_id",currentUser.id).eq("estado","abierta").maybeSingle();
