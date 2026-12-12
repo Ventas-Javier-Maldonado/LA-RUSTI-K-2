@@ -133,15 +133,16 @@ function renderRoles(){
   $("roleCode").value=role.codigo;
   $("roleName").value=role.nombre;
   $("roleDescription").value=role.descripcion||"";
-  const isSystem=role.es_sistema===true;
+  const isOwner=role.codigo==="propietario";
   $("roleCode").disabled=true;
   $("roleName").disabled=true;
   $("roleDescription").disabled=true;
-  $("roleSave").disabled=isSystem;
-  $("roleMode").textContent=isSystem?"Los roles del sistema no se pueden modificar. Crea un rol personalizado para definir permisos propios.":"El código y nombre del rol se conservan; aquí puedes actualizar sus permisos. Los cambios se aplican a las cuentas que lo tengan asignado.";
+  $("roleSave").disabled=isOwner;
+  $("roleMode").textContent=isOwner?"El rol Propietario conserva el control total y no se modifica.":"Marca manualmente los permisos que el dueño autoriza para este rol. No hay permisos automáticos por puesto.";
+
   $("permissionGrid").innerHTML=state.permissions.map(p=>{
     const checked=codes.includes(p.codigo);
-    return '<label class="permission-item"><input type="checkbox" data-permission="'+safe(p.codigo)+'" '+(checked?"checked ":"")+(isSystem?"disabled":"")+'><span>'+safe(p.descripcion||p.codigo)+'<code>'+safe(p.codigo)+'</code></span></label>';
+    return '<label class="permission-item"><input type="checkbox" data-permission="'+safe(p.codigo)+'" '+(checked?"checked ":"")+(isOwner?"disabled":"")+'><span>'+safe(p.descripcion||p.codigo)+'<code>'+safe(p.codigo)+'</code></span></label>';
   }).join("");
 }
 function newRole(){
@@ -176,11 +177,40 @@ function renderAttendance(){
     return '<tr><td>'+safe(a.fecha_local)+'</td><td>'+safe(employee?.nombre||"Empleado")+'</td><td>'+safe(timeOnly(a.entrada_at))+'</td><td>'+safe(timeOnly(a.salida_at))+'</td><td>'+safe(duration)+'</td></tr>';
   }).join("")||'<tr><td colspan="5">No hay asistencias para el periodo seleccionado.</td></tr>';
 }
+
+let attendanceQrReady=false;
+function renderAttendanceQr(){
+  const canvas=$("attendanceQr");
+  if(!canvas||attendanceQrReady)return;
+  const status=$("attendanceQrStatus");
+  const url=new URL("./asistencia.html",window.location.href);
+  url.searchParams.set("v","20261211-shift-v2");
+  $("attendanceQrLink").href=url.href;
+  if(!window.QRCode||typeof QRCode.toCanvas!=="function"){
+    status.textContent="No se pudo cargar el generador del QR. Recarga la página.";
+    return;
+  }
+  status.textContent="Generando código QR…";
+  QRCode.toCanvas(canvas,url.href,{width:240,margin:3,errorCorrectionLevel:"H"})
+    .then(()=>{attendanceQrReady=true;status.textContent="Este es el QR general de asistencia para todo el personal.";})
+    .catch(error=>{console.error("QR asistencia",error);status.textContent="No se pudo generar el QR. Recarga la página.";});
+}
+function printAttendanceQr(){
+  const canvas=$("attendanceQr");
+  if(!canvas||!attendanceQrReady){$("attendanceQrStatus").textContent="Espera a que termine de generarse el QR.";return;}
+  const printWindow=window.open("","_blank","width=520,height=680");
+  if(!printWindow){$("attendanceQrStatus").textContent="Permite las ventanas emergentes para imprimir.";return;}
+  const image=canvas.toDataURL("image/png");
+  printWindow.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>QR de asistencia · LA RUSTI-K</title><style>body{margin:0;padding:35px;font-family:Arial,sans-serif;text-align:center;color:#111}main{max-width:420px;margin:auto;padding:25px;border:2px solid #111;border-radius:14px}img{display:block;width:260px;height:260px;margin:20px auto}h1{font-size:24px}p{line-height:1.5}@media print{body{padding:0}main{border:0}}</style></head><body><main><strong>LA RUSTI-K BURGER 2</strong><h1>ASISTENCIA DEL PERSONAL</h1><p>Escanea este código QR para abrir el checador.</p><img src="'+image+'"><small>Un solo QR para todo el personal</small></main><script>window.onload=()=>window.print()<\/script></body></html>');
+  printWindow.document.close();
+}
+
 function showTab(tab){
   ["directory","access","attendance"].forEach(name=>{
     $(name+"Tab").hidden=name!==tab;
     document.querySelector('[data-tab="'+name+'"]').classList.toggle("active",name===tab);
   });
+  if(tab==="attendance")renderAttendanceQr();
 }
 function resetEmployeeForm(){
   $("employeeForm").reset();
@@ -288,11 +318,10 @@ async function saveRole(event){
   const permissions=Array.from(document.querySelectorAll("[data-permission]:checked")).map(x=>x.dataset.permission);
   if(!/^[a-z][a-z0-9_]{2,30}$/.test(code))throw new Error("El código debe tener de 3 a 31 caracteres, iniciar con letra minúscula y usar letras, números o guion bajo.");
   if(name.length<3)throw new Error("El nombre del rol debe tener al menos 3 caracteres.");
-  if(!permissions.length)throw new Error("Selecciona al menos un permiso.");
   let result;
   if(id){
     const role=state.roles.find(r=>r.id===id);
-    if(!role||role.es_sistema)throw new Error("Los roles del sistema no se pueden modificar.");
+    if(!role||role.codigo==="propietario")throw new Error("El rol Propietario está protegido.");
     result=await db.rpc("bd_actualizar_permisos_rol",{p_rol_id:id,p_permisos:permissions});
     if(result.error)throw result.error;
     message("Permisos del rol actualizado.");
@@ -382,17 +411,19 @@ async function start(){
   $("attendanceTo").value=todayLocal();
   bindEvents();
   $("workspace").hidden=true;
-  $("loginScreen").hidden=false;
+  $("loginScreen").hidden=true;
   const {data,error}=await db.auth.getSession();
   if(error)throw error;
   if(data.session){
     try{await openPanel(data.session.user);}
-    catch(error){await db.auth.signOut();loginMessage(error.message||"No tienes acceso autorizado.",true);}
+    catch(error){await db.auth.signOut();$("loginScreen").hidden=false;loginMessage(error.message||"No tienes acceso autorizado.",true);}
+  }else{
+    $("loginScreen").hidden=false;
   }
 }
 if(!window.supabase||!window.supabase.createClient){
   $("loginMessage").textContent="No se pudo cargar Supabase. Recarga la página.";
 }else{
-  start().catch(error=>loginMessage(error.message||"No se pudo iniciar el panel.",true));
+  start().catch(error=>{$("loginScreen").hidden=false;loginMessage(error.message||"No se pudo iniciar el panel.",true);});
 }
 })();
