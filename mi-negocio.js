@@ -300,6 +300,31 @@ function bindEvents(){
         status.textContent="No se pudo generar el QR. Usa el botón Abrir checador.";
       });
   };
+  $("printAttendanceQr").addEventListener("click",()=>{
+    const canvas=$("attendanceQr");
+    if(!canvas||!canvas.width){
+      sessionMsg("Primero espera a que el QR termine de generarse.",true);
+      return;
+    }
+    const image=canvas.toDataURL("image/png");
+    const printWindow=window.open("","_blank","width=520,height=680");
+    if(!printWindow){
+      sessionMsg("Permite las ventanas emergentes para imprimir el QR.",true);
+      return;
+    }
+    printWindow.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>QR de asistencia · LA RUSTI-K</title><style>
+      *{box-sizing:border-box}
+      body{margin:0;padding:35px;background:#fff;color:#111;font-family:Arial,sans-serif;text-align:center}
+      main{width:100%;max-width:420px;margin:0 auto;padding:28px;border:2px solid #111;border-radius:16px}
+      .brand{font-size:14px;letter-spacing:3px;font-weight:700}
+      h1{margin:14px 0 8px;font-size:24px}
+      p{font-size:14px;line-height:1.5}
+      img{display:block;width:260px;height:260px;max-width:100%;margin:20px auto}
+      small{display:block;margin-top:18px;font-size:11px;color:#444}
+      @media print{body{padding:0}main{border:0}}
+    </style></head><body><main><div class="brand">LA RUSTI-K BURGER 2</div><h1>CHECADOR DE ASISTENCIA</h1><p>Escanea este código al llegar para abrir el checador e iniciar sesión.</p><img src="${image}" alt="Código QR de asistencia"><p>Registra tu entrada al comenzar y pulsa <strong>TERMINAR TURNO</strong> al salir.</p><small>Este QR es permanente. No lo retires de la entrada del personal.</small></main><script>window.onload=()=>window.print();<\/script></body></html>`);
+    printWindow.document.close();
+  });
   attendancePanel.addEventListener("toggle",()=>{
     if(attendancePanel.open)renderAttendanceQr();
   });
