@@ -283,9 +283,13 @@ function bindEvents(){
       currentUser=null;state=structuredClone(empty);$("workspace").hidden=true;$("loginScreen").hidden=false;$("loginForm").reset();msg("");
     }catch(error){fail(error)}
   });
-  $("attendanceLink").href=new URL("./asistencia.html",window.location.href).href;
+  const attendanceUrl=new URL("./asistencia.html",window.location.href);
+  attendanceUrl.searchParams.set("v","20261211-shift-v2");
+  $("attendanceLink").href=attendanceUrl.href;
   const attendancePanel=$("attendanceQrPanel");
+  let attendanceQrReady=false;
   const renderAttendanceQr=()=>{
+    attendanceQrReady=false;
     const canvas=$("attendanceQr");
     const status=$("sessionMessage");
     if(!window.QRCode||typeof QRCode.toCanvas!=="function"){
@@ -294,7 +298,7 @@ function bindEvents(){
     }
     status.textContent="Generando código QR…";
     QRCode.toCanvas(canvas,$("attendanceLink").href,{width:220,margin:3,errorCorrectionLevel:"H"})
-      .then(()=>{status.textContent="QR listo. Escanéalo para abrir el checador de asistencia.";})
+      .then(()=>{attendanceQrReady=true;status.textContent="QR listo. Escanéalo para abrir el checador de asistencia.";})
       .catch(error=>{
         console.error("QR asistencia",error);
         status.textContent="No se pudo generar el QR. Usa el botón Abrir checador.";
@@ -302,7 +306,7 @@ function bindEvents(){
   };
   $("printAttendanceQr").addEventListener("click",()=>{
     const canvas=$("attendanceQr");
-    if(!canvas||!canvas.width){
+    if(!canvas||!attendanceQrReady){
       sessionMsg("Primero espera a que el QR termine de generarse.",true);
       return;
     }
