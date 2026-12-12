@@ -454,7 +454,7 @@ body {
   gap: 24px;
   flex-wrap: wrap;
 }
-.attendance-qr-content canvas {
+.attendance-qr-content img {
   width: 240px;
   height: 240px;
   max-width: 100%;
