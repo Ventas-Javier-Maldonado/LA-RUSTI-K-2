@@ -284,7 +284,26 @@ function bindEvents(){
     }catch(error){fail(error)}
   });
   $("attendanceLink").href=new URL("./asistencia.html",window.location.href).href;
-  if(window.QRCode){QRCode.toCanvas($("attendanceQr"),$("attendanceLink").href,{width:190,margin:2,errorCorrectionLevel:"H"}).catch(error=>console.warn("QR asistencia",error));}
+  const attendancePanel=$("attendanceQrPanel");
+  const renderAttendanceQr=()=>{
+    const canvas=$("attendanceQr");
+    const status=$("sessionMessage");
+    if(!window.QRCode||typeof QRCode.toCanvas!=="function"){
+      status.textContent="No se pudo cargar el generador del QR. Recarga la página.";
+      return;
+    }
+    status.textContent="Generando código QR…";
+    QRCode.toCanvas(canvas,$("attendanceLink").href,{width:220,margin:3,errorCorrectionLevel:"H"})
+      .then(()=>{status.textContent="QR listo. Escanéalo para abrir el checador de asistencia.";})
+      .catch(error=>{
+        console.error("QR asistencia",error);
+        status.textContent="No se pudo generar el QR. Usa el botón Abrir checador.";
+      });
+  };
+  attendancePanel.addEventListener("toggle",()=>{
+    if(attendancePanel.open)renderAttendanceQr();
+  });
+  if(attendancePanel.open)renderAttendanceQr();
   document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeForm").addEventListener("submit",async e=>{
