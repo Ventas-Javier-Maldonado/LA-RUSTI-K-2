@@ -481,3 +481,5 @@ body {
     max-width: none;
   }
 }
+
+#loginScreen[hidden] { display: none !important; }
